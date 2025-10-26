@@ -2,11 +2,12 @@
 "use client";
 
 import { useState, useEffect, useRef, FormEvent, useMemo } from 'react';
-import type { Message, Model, Provider, ChatInstance, PreviewContent } from "@/lib/types";
-import { Bot, Code, Download, Image as ImageIcon, Loader2, Search, Send, Sparkles, User, ChevronDown, Check } from "lucide-react";
+import type { Message, Model, Provider, ChatInstance } from "@/lib/types";
+import { Bot, Check, ChevronDown, Loader2, Send } from "lucide-react";
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import { AnimatePresence, motion } from 'framer-motion';
+import { Badge } from "@/components/ui/badge";
 
 import { Button } from './ui/button';
 import { Textarea } from './ui/textarea';
@@ -51,13 +52,13 @@ export default function ChatPanel({
   }, [messages, isLoading]);
   
   useEffect(() => {
-    if (apiKeys[selectedProvider]) {
+    if (apiKeys[selectedProvider] && models.filter(m => m.provider === selectedProvider).length === 0) {
       onModelsNeedUpdate(selectedProvider);
     }
-  }, [selectedProvider, apiKeys]);
+  }, [selectedProvider, apiKeys, models, onModelsNeedUpdate]);
   
   const filteredModels = useMemo(() => {
-    return models.filter(m => m.provider === selectedProvider);
+    return models.filter(m => m.provider === selectedProvider).sort((a,b) => a.name.localeCompare(b.name));
   }, [models, selectedProvider]);
   
   const handleModelSelect = (model: Model) => {
@@ -127,7 +128,7 @@ export default function ChatPanel({
         title: 'Chat Error',
         description: error.message,
       });
-      onUpdate(id, { messages });
+      onUpdate(id, { messages }); // Revert messages on error
     } finally {
       setIsLoading(false);
     }
@@ -177,7 +178,7 @@ export default function ChatPanel({
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={`Message ${selectedModel?.name || ''}...`}
-              className="glass-input rounded-xl text-base w-full p-4 pr-24 min-h-[56px] resize-none"
+              className="glass-input rounded-xl text-base w-full p-4 pr-32 min-h-[56px] resize-none"
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault();
@@ -268,14 +269,22 @@ function ModelSelector({ selectedProvider, onProviderChange, selectedModel, onMo
                         onModelChange(model);
                         setOpen(false);
                       }}
+                      className="flex justify-between"
                     >
-                      <Check
-                        className={cn(
-                          "mr-2 h-4 w-4",
-                          selectedModel?.id === model.id ? "opacity-100" : "opacity-0"
-                        )}
-                      />
-                      <span className="truncate">{model.name}</span>
+                      <div className="flex items-center">
+                        <Check
+                          className={cn(
+                            "mr-2 h-4 w-4",
+                            selectedModel?.id === model.id ? "opacity-100" : "opacity-0"
+                          )}
+                        />
+                        <span className="truncate">{model.name}</span>
+                      </div>
+                      {(model.pricing?.prompt && parseFloat(model.pricing.prompt) === 0) ? (
+                        <Badge variant="secondary" className="text-green-400 border-green-400/50">Free</Badge>
+                      ) : model.pricing?.prompt ? (
+                        <Badge variant="outline">Pro</Badge>
+                      ): null}
                     </CommandItem>
                 ))}
                 </CommandGroup>
@@ -286,3 +295,5 @@ function ModelSelector({ selectedProvider, onProviderChange, selectedModel, onMo
     </div>
   );
 }
+
+    

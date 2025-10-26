@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import { useToast } from "@/hooks/use-toast";
-import type { Model, ChatInstance, Provider, Message } from "@/lib/types";
+import type { Model, ChatInstance, Provider } from "@/lib/types";
 import { PlusCircle, MessageSquare, Settings, Trash2 } from "lucide-react";
 import ChatPanel from '@/components/ChatPanel';
 import { ApiKeyDialog } from '@/components/ApiKeyDialog';
@@ -88,7 +88,12 @@ export default function App() {
       headers: { 'Authorization': `Bearer ${apiKey}` }
     })
     .then(res => {
-      if (!res.ok) throw new Error(`Failed to fetch ${provider} models.`);
+      if (!res.ok) {
+        if (res.status === 429) {
+          throw new Error(`${provider.toUpperCase()} free limit reached. Please check your account.`);
+        }
+        throw new Error(`Failed to fetch ${provider} models.`);
+      }
       return res.json();
     })
     .then(data => {
@@ -119,6 +124,7 @@ export default function App() {
         setModels(prev => ({ ...prev, [provider]: [] }));
         toast({ title: 'API Key Cleared', description: `${provider} key has been removed.`});
     }
+    setIsApiDialogOpen(false);
   };
 
   const addChat = () => {
@@ -246,3 +252,5 @@ export default function App() {
     </>
   );
 }
+
+    

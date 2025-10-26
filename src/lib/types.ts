@@ -8,6 +8,10 @@ export interface Model {
   id: string;
   name:string;
   provider: Provider;
+  pricing?: {
+    prompt: string;
+    completion: string;
+  }
 }
 
 export type Provider = 'openrouter' | 'gemini' | 'a4f';
@@ -25,3 +29,5 @@ export interface PreviewContent {
     type: 'html' | 'image';
     content: string;
 }
+
+    

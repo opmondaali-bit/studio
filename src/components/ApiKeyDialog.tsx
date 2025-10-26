@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, KeyRound } from "lucide-react";
 import type { Provider } from "@/lib/types";
 
 interface ApiKeyInputProps {
@@ -14,9 +14,10 @@ interface ApiKeyInputProps {
   providerName: string;
   initialKey?: string;
   onSave: (provider: Provider, key: string) => void;
+  onClose: () => void;
 }
 
-function ApiKeyInput({ provider, providerName, initialKey = '', onSave }: ApiKeyInputProps) {
+function ApiKeyInput({ provider, providerName, initialKey = '', onSave, onClose }: ApiKeyInputProps) {
   const [key, setKey] = useState(initialKey);
   const [showKey, setShowKey] = useState(false);
 
@@ -24,7 +25,9 @@ function ApiKeyInput({ provider, providerName, initialKey = '', onSave }: ApiKey
     setKey(initialKey);
   }, [initialKey]);
 
-  const handleSave = () => onSave(provider, key);
+  const handleSave = () => {
+    onSave(provider, key);
+  }
   const handleClear = () => {
     setKey('');
     onSave(provider, '');
@@ -32,7 +35,8 @@ function ApiKeyInput({ provider, providerName, initialKey = '', onSave }: ApiKey
 
   return (
     <div className="grid grid-cols-1 gap-2">
-      <Label htmlFor={`${provider}-api-key`} className="text-sm font-medium">
+      <Label htmlFor={`${provider}-api-key`} className="text-sm font-medium flex items-center">
+        <KeyRound className="w-4 h-4 mr-2 text-accent" />
         {providerName} API Key
       </Label>
       <div className="relative">
@@ -42,6 +46,7 @@ function ApiKeyInput({ provider, providerName, initialKey = '', onSave }: ApiKey
           value={key}
           onChange={(e) => setKey(e.target.value)}
           className="col-span-3 glass-input pr-10"
+          placeholder={`Enter your ${providerName} key...`}
           onKeyDown={(e) => e.key === 'Enter' && handleSave()}
         />
         <button
@@ -54,7 +59,7 @@ function ApiKeyInput({ provider, providerName, initialKey = '', onSave }: ApiKey
       </div>
       <div className="flex justify-end gap-2 mt-2">
         <Button onClick={handleClear} variant="ghost" size="sm">Clear</Button>
-        <Button onClick={handleSave} variant="secondary" size="sm">Save</Button>
+        <Button onClick={handleSave} variant="secondary" size="sm">Save & Close</Button>
       </div>
     </div>
   );
@@ -69,7 +74,7 @@ export function ApiKeyDialog({ open, apiKeys, onApiKeySave, onClose }: { open: b
         <DialogHeader>
           <DialogTitle className="font-headline text-primary">API Key Settings</DialogTitle>
           <DialogDescription>
-            Your keys are stored securely in your browser's local storage.
+            Your keys are stored securely in your browser's local storage and are never exposed.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-6 py-4">
@@ -78,24 +83,29 @@ export function ApiKeyDialog({ open, apiKeys, onApiKeySave, onClose }: { open: b
             providerName="OpenRouter.ai"
             initialKey={apiKeys.openrouter}
             onSave={onApiKeySave}
+            onClose={onClose}
           />
           <ApiKeyInput
             provider="gemini"
             providerName="Google Gemini"
             initialKey={apiKeys.gemini}
             onSave={onApiKeySave}
+            onClose={onClose}
           />
           <ApiKeyInput
             provider="a4f"
             providerName="A4F.co"
             initialKey={apiKeys.a4f}
             onSave={onApiKeySave}
+            onClose={onClose}
           />
         </div>
         <DialogFooter>
-          <p className="text-xs text-muted-foreground text-center w-full">Changes are saved automatically when you click "Save" for each key.</p>
+          <p className="text-xs text-muted-foreground text-center w-full">Changes are saved when you click "Save & Close" for each key.</p>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
+
+    
