@@ -100,19 +100,25 @@ export default function MessageBubble({ message, isLoading }: MessageBubbleProps
   return (
     <div className={cn("flex items-start gap-4", isUser && "justify-end")}>
       {!isUser && (
-        <div className="flex-shrink-0 w-8 h-8 rounded-full bg-secondary flex items-center justify-center ring-1 ring-white/5 shadow-lg shadow-black/20">
+        <motion.div 
+            className="flex-shrink-0 w-8 h-8 rounded-full bg-secondary flex items-center justify-center ring-1 ring-white/5 shadow-lg shadow-black/20"
+            initial={{ scale: 0.5, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ delay: 0.1 }}
+        >
           <Bot className="w-5 h-5 text-primary" />
-        </div>
+        </motion.div>
       )}
       <div className={cn("max-w-2xl flex flex-col group", isUser && "items-end")}>
-        <div
+        <motion.div
           className={cn(
             "bg-secondary/30 backdrop-blur-sm px-4 py-3 rounded-xl whitespace-pre-wrap border border-white/5 shadow-lg shadow-black/20 transition-shadow duration-300",
             isUser ? "bg-primary/20 text-white rounded-br-none hover:shadow-primary/20" : "rounded-bl-none hover:shadow-accent/10",
           )}
+          whileHover={{ y: -2, boxShadow: isUser ? '0 0 15px hsl(var(--primary) / 0.3)' : '0 0 15px hsl(var(--accent) / 0.2)' }}
         >
           <p>{message.content}</p>
-        </div>
+        </motion.div>
         {previewContent && (
             <PreviewPanel type={previewContent.type} content={previewContent.content} />
         )}
@@ -125,9 +131,14 @@ export default function MessageBubble({ message, isLoading }: MessageBubbleProps
         )}
       </div>
       {isUser && (
-        <div className="flex-shrink-0 w-8 h-8 rounded-full bg-accent flex items-center justify-center ring-1 ring-white/5 shadow-lg shadow-accent/20">
+        <motion.div 
+            className="flex-shrink-0 w-8 h-8 rounded-full bg-accent flex items-center justify-center ring-1 ring-white/5 shadow-lg shadow-accent/20"
+            initial={{ scale: 0.5, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ delay: 0.1 }}
+        >
           <User className="w-5 h-5 text-white" />
-        </div>
+        </motion.div>
       )}
     </div>
   );

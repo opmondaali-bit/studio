@@ -7,12 +7,17 @@ export const metadata: Metadata = {
   description: 'A modern, premium, and glassy AI chat interface.',
 };
 
-const Aurora = () => (
-  <div className="aurora">
-    <div className="absolute top-[-10%] left-[10%] w-[40%] h-[50%] bg-primary/40 rounded-full animate-[pulse_8s_ease-in-out_infinite]" />
-    <div className="absolute bottom-[-10%] right-[5%] w-[30%] h-[50%] bg-accent/30 rounded-full animate-[pulse_10s_ease-in-out_infinite_2s]" />
-    <div className="absolute top-[20%] right-[15%] w-[25%] h-[40%] bg-secondary/50 rounded-full animate-[pulse_12s_ease-in-out_infinite_4s]" />
-  </div>
+const SpaceBackground = () => (
+  <>
+    <div id="stars1"></div>
+    <div id="stars2"></div>
+    <div id="stars3"></div>
+    <div className="aurora">
+      <div className="absolute top-[-15%] left-[5%] w-[40%] h-[60%] bg-primary/30 rounded-full animate-[pulse_12s_ease-in-out_infinite]" />
+      <div className="absolute bottom-[-20%] right-[-5%] w-[35%] h-[60%] bg-accent/20 rounded-full animate-[pulse_15s_ease-in-out_infinite_3s]" />
+      <div className="absolute top-[10%] right-[10%] w-[30%] h-[50%] bg-secondary/60 rounded-full animate-[pulse_18s_ease-in-out_infinite_6s]" />
+    </div>
+  </>
 );
 
 export default function RootLayout({
@@ -29,10 +34,17 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased overflow-hidden">
         <div className="animated-background" />
-        <Aurora />
-        {children}
+        <SpaceBackground />
+        <main className="h-dvh w-dvw p-4">
+          <AnimatePresence>
+            {children}
+          </AnimatePresence>
+        </main>
         <Toaster />
       </body>
     </html>
   );
 }
+
+// Add AnimatePresence to the imports
+import { AnimatePresence } from 'framer-motion';

@@ -114,30 +114,41 @@ export default function ChatPanel({
 
   return (
     <div className="flex flex-col h-full w-full">
-      <header className="flex-shrink-0 flex items-center justify-center p-4 border-b border-white/5">
+      <motion.header 
+        className="flex-shrink-0 flex items-center justify-center p-4 border-b border-white/5"
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+      >
         <h2 className="font-headline text-xl text-white/90 flex items-center gap-2">
-          <Sparkles className="text-primary w-5 h-5" />
+          <Sparkles className="text-primary w-5 h-5 animate-pulse" />
           {selectedModel?.name || "No Model Selected"}
         </h2>
-      </header>
+      </motion.header>
 
       <div className="flex-1 overflow-y-auto p-4 md:p-6">
         <div className="max-w-4xl mx-auto space-y-6">
-          <AnimatePresence>
+          <AnimatePresence initial={false}>
             {messages.map((message, index) => (
               <motion.div
                 key={index}
                 layout
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
+                initial={{ opacity: 0, y: 20, scale: 0.95 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -10, scale: 0.95 }}
+                transition={{ duration: 0.3, ease: 'easeOut' }}
               >
                 <MessageBubble message={message} />
               </motion.div>
             ))}
           </AnimatePresence>
           {isLoading && (
-            <motion.div layout initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <motion.div 
+              layout 
+              initial={{ opacity: 0, y: 20 }} 
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+            >
               <MessageBubble isLoading />
             </motion.div>
           )}
@@ -147,13 +158,19 @@ export default function ChatPanel({
 
       <footer className="flex-shrink-0 p-4 md:p-6 border-t border-white/5">
         <div className="max-w-4xl mx-auto">
-          <form onSubmit={handleSendMessage} className="relative">
+          <motion.form 
+            onSubmit={handleSendMessage} 
+            className="relative"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: 0.2 }}
+          >
             <Textarea
               ref={textareaRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={`Message ${selectedModel?.name || '... Click a model to start'}`}
-              className="bg-background/50 backdrop-blur-sm border border-white/10 rounded-xl text-base w-full p-4 pr-16 min-h-[56px] max-h-48 resize-none no-scrollbar"
+              className="bg-background/50 backdrop-blur-sm border-2 border-white/10 rounded-xl text-base w-full p-4 pr-16 min-h-[56px] max-h-48 resize-none no-scrollbar focus:border-primary/50 focus:ring-primary/20 focus:ring-4 transition-all duration-300"
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault();
@@ -164,11 +181,11 @@ export default function ChatPanel({
               disabled={!selectedModel || isLoading}
             />
             <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center">
-              <Button type="submit" size="icon" disabled={isLoading || !input.trim() || !selectedModel} className="rounded-full w-10 h-10 bg-primary/20 text-primary border border-primary/50 glow-on-hover">
+              <Button type="submit" size="icon" disabled={isLoading || !input.trim() || !selectedModel} className="rounded-full w-10 h-10 bg-primary/20 text-primary border border-primary/50 glow-on-hover hover:bg-primary/40">
                 {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
               </Button>
             </div>
-          </form>
+          </motion.form>
         </div>
       </footer>
     </div>

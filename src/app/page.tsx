@@ -5,7 +5,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useToast } from "@/hooks/use-toast";
 import type { Model, ChatInstance, Provider } from "@/lib/types";
-import { PlusCircle, MessageSquare, Settings, Trash2, Bot, Info, SlidersHorizontal, Check, ChevronDown } from "lucide-react";
+import { PlusCircle, MessageSquare, Settings, Trash2, Bot, Info, SlidersHorizontal, Check, ChevronDown, Rocket } from "lucide-react";
 import ChatPanel from '@/components/ChatPanel';
 import { ApiKeyDialog } from '@/components/ApiKeyDialog';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -179,7 +179,7 @@ export default function App() {
 
   return (
     <>
-      <div className="flex h-dvh w-dvw text-sm p-4 gap-4">
+      <div className="flex h-full w-full gap-4">
         <LeftSidebar
           availableProviders={availableProviders}
           models={models}
@@ -206,11 +206,16 @@ export default function App() {
               </motion.div>
             ) : (
               <div className="flex-1 flex items-center justify-center text-muted-foreground">
-                <div className="text-center">
-                  <Bot className="w-16 h-16 mx-auto text-muted-foreground/50 mb-4" />
-                  <h2 className="text-2xl font-headline">Welcome to GlassAI</h2>
-                  <p>Select a model from the left to start a new chat.</p>
-                </div>
+                 <motion.div 
+                    className="text-center"
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.5, duration: 0.5}}
+                  >
+                  <Rocket className="w-24 h-24 mx-auto text-muted-foreground/50 mb-4 animate-[pulse_4s_ease-in-out_infinite]" />
+                  <h2 className="text-3xl font-headline">Welcome to GlassAI</h2>
+                  <p className="text-lg">Select a provider and model to begin your journey.</p>
+                </motion.div>
               </div>
             )}
           </AnimatePresence>
@@ -275,8 +280,15 @@ const LeftSidebar = ({ activeChat, onUpdateChat, models, availableProviders }: {
   const currentModels = models[selectedProvider] || [];
 
   return (
-    <aside className="w-64 h-full flex-col glass-pane p-2 hidden md:flex">
-      <h1 className="font-headline text-2xl font-bold text-center py-4 px-2 text-white">GlassAI</h1>
+    <motion.aside 
+        className="w-64 h-full flex-col glass-pane p-2 hidden md:flex"
+        initial={{ opacity: 0, x: -50 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.5, ease: 'easeOut' }}
+    >
+      <h1 className="font-headline text-3xl font-bold text-center py-4 px-2 text-white flex items-center justify-center gap-2">
+        <Rocket className="text-primary" /> GlassAI
+      </h1>
       <div className="flex-1 overflow-y-auto pr-1">
         
         <div className="px-2 mb-4">
@@ -352,7 +364,7 @@ const LeftSidebar = ({ activeChat, onUpdateChat, models, availableProviders }: {
           {activeChat && <Switch checked={activeChat.isStreaming} className="ml-auto pointer-events-none" />}
         </div>
       </div>
-    </aside>
+    </motion.aside>
   )
 }
 
@@ -366,7 +378,12 @@ const RightSidebar = ({ activeChat, chats, activeChatId, setActiveChatId, addCha
   }
   
   return (
-    <aside className="w-64 h-full flex-col glass-pane p-2 hidden md:flex">
+    <motion.aside 
+        className="w-64 h-full flex-col glass-pane p-2 hidden md:flex"
+        initial={{ opacity: 0, x: 50 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.5, ease: 'easeOut' }}
+    >
       <div className="p-2 border-b border-white/5 flex justify-between items-center">
         <h2 className="font-headline text-lg">Chat Info</h2>
         <Button variant="ghost" size="icon" className="glow-on-hover"><Info className="h-4 w-4" /></Button>
@@ -421,6 +438,6 @@ const RightSidebar = ({ activeChat, chats, activeChatId, setActiveChatId, addCha
           <Settings className="w-4 h-4 mr-2" /> Settings
         </Button>
       </div>
-    </aside>
+    </motion.aside>
   )
 }
