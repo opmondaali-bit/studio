@@ -7,30 +7,30 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Eye, EyeOff, KeyRound } from "lucide-react";
-import type { Provider } from "@/lib/types";
+import type { Provider, SarvamApiKey } from "@/lib/types";
 
 interface ApiKeyInputProps {
-  provider: Provider;
+  provider: Provider | SarvamApiKey;
   providerName: string;
   initialKey?: string;
-  onSave: (provider: Provider, key: string) => void;
-  onClose: () => void;
+  onSave: (provider: Provider | SarvamApiKey, key: string) => void;
 }
 
-function ApiKeyInput({ provider, providerName, initialKey = '', onSave, onClose }: ApiKeyInputProps) {
+function ApiKeyInput({ provider, providerName, initialKey = '' }: ApiKeyInputProps) {
   const [key, setKey] = useState(initialKey);
   const [showKey, setShowKey] = useState(false);
+  const { onApiKeySave, onClose } = useDialogContext();
 
   useEffect(() => {
     setKey(initialKey);
   }, [initialKey]);
 
   const handleSave = () => {
-    onSave(provider, key);
+    onApiKeySave(provider, key);
   }
   const handleClear = () => {
     setKey('');
-    onSave(provider, '');
+    onApiKeySave(provider, '');
   };
 
   return (
@@ -59,14 +59,24 @@ function ApiKeyInput({ provider, providerName, initialKey = '', onSave, onClose 
       </div>
       <div className="flex justify-end gap-2 mt-2">
         <Button onClick={handleClear} variant="ghost" size="sm">Clear</Button>
-        <Button onClick={handleSave} variant="secondary" size="sm">Save & Close</Button>
+        <Button onClick={handleSave} variant="secondary" size="sm">Save</Button>
       </div>
     </div>
   );
 }
 
+const DialogContext = React.createContext<{
+  onApiKeySave: (provider: Provider | SarvamApiKey, key: string) => void;
+  onClose: () => void;
+}>({
+  onApiKeySave: () => {},
+  onClose: () => {},
+});
 
-export function ApiKeyDialog({ open, apiKeys, onApiKeySave, onClose }: { open: boolean, apiKeys: { openrouter?: string; gemini?: string; a4f?: string }, onApiKeySave: (provider: Provider, key: string) => void, onClose: () => void }) {
+const useDialogContext = () => React.useContext(DialogContext);
+
+
+export function ApiKeyDialog({ open, apiKeys, onApiKeySave, onClose }: { open: boolean, apiKeys: { openrouter?: string; gemini?: string; a4f?: string; sarvam?: string }, onApiKeySave: (provider: Provider | SarvamApiKey, key: string) => void, onClose: () => void }) {
   
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
@@ -77,35 +87,35 @@ export function ApiKeyDialog({ open, apiKeys, onApiKeySave, onClose }: { open: b
             Your keys are stored securely in your browser's local storage and are never exposed.
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-6 py-4">
-          <ApiKeyInput
-            provider="openrouter"
-            providerName="OpenRouter.ai"
-            initialKey={apiKeys.openrouter}
-            onSave={onApiKeySave}
-            onClose={onClose}
-          />
-          <ApiKeyInput
-            provider="gemini"
-            providerName="Google Gemini"
-            initialKey={apiKeys.gemini}
-            onSave={onApiKeySave}
-            onClose={onClose}
-          />
-          <ApiKeyInput
-            provider="a4f"
-            providerName="A4F.co"
-            initialKey={apiKeys.a4f}
-            onSave={onApiKeySave}
-            onClose={onClose}
-          />
-        </div>
+        <DialogContext.Provider value={{ onApiKeySave, onClose }}>
+          <div className="grid gap-6 py-4">
+            <ApiKeyInput
+              provider="openrouter"
+              providerName="OpenRouter.ai"
+              initialKey={apiKeys.openrouter}
+            />
+            <ApiKeyInput
+              provider="gemini"
+              providerName="Google Gemini"
+              initialKey={apiKeys.gemini}
+            />
+            <ApiKeyInput
+              provider="a4f"
+              providerName="A4F.co"
+              initialKey={apiKeys.a4f}
+            />
+             <ApiKeyInput
+              provider="sarvam"
+              providerName="Sarvam AI"
+              initialKey={apiKeys.sarvam}
+            />
+          </div>
+        </DialogContext.Provider>
         <DialogFooter>
-          <p className="text-xs text-muted-foreground text-center w-full">Changes are saved when you click "Save & Close" for each key.</p>
+          <Button onClick={onClose} variant="outline">Close</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
 
-    

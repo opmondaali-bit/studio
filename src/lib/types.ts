@@ -1,4 +1,5 @@
 
+
 export interface Message {
   role: 'user' | 'assistant';
   content: string;
@@ -15,6 +16,8 @@ export interface Model {
 }
 
 export type Provider = 'openrouter' | 'gemini' | 'a4f';
+export type SarvamApiKey = 'sarvam';
+
 
 export interface ChatInstance {
     id: string;
@@ -30,4 +33,11 @@ export interface PreviewContent {
     content: string;
 }
 
+export interface SarvamVoice {
+    voice_id: string;
+    language: string;
+    gender: 'female' | 'male';
+    name: string;
+    style?: string;
+}
     
