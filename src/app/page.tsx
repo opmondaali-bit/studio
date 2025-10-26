@@ -141,12 +141,17 @@ export default function App() {
   };
 
   const addChat = () => {
-    const newChat: ChatInstance = { 
+    const newChat: ChatInstance = {
       id: `chat_${Date.now()}`,
       name: `New Chat`,
       messages: [],
-      provider: 'openrouter',
-      isStreaming: true
+      provider: 'gemini',
+      model: {
+        id: 'gemini-2.5-flash',
+        name: 'Gemini 2.5 Flash',
+        provider: 'gemini',
+      },
+      isStreaming: true,
     };
     setChats(prev => [newChat, ...prev]);
     setActiveChatId(newChat.id);
