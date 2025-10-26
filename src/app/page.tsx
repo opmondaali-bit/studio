@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useToast } from "@/hooks/use-toast";
 import type { Model, ChatInstance, Provider, SarvamApiKey } from "@/lib/types";
 import { PlusCircle, MessageSquare, Settings, Trash2, Music } from "lucide-react";
@@ -25,6 +25,41 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('chat');
 
   const { toast } = useToast();
+
+  const fetchModelsForProvider = useCallback((provider: Provider, forceApiKey?: string) => {
+    const apiKey = forceApiKey || apiKeys[provider];
+    if (!apiKey) {
+      toast({ variant: 'destructive', title: 'API Key Missing', description: `Please set the ${provider} API key in Settings.`})
+      return;
+    }
+
+    setIsModelsLoading(true);
+    fetch(`/api/models?provider=${provider}`, {
+      headers: { 'Authorization': `Bearer ${apiKey}` }
+    })
+    .then(res => {
+      if (!res.ok) {
+        if (res.status === 429) {
+          throw new Error(`${provider.toUpperCase()} free limit reached. Please check your account.`);
+        }
+        throw new Error(`Failed to fetch ${provider} models.`);
+      }
+      return res.json();
+    })
+    .then(data => {
+      let fetchedModels: Model[] = [];
+      if (provider === 'openrouter' || provider === 'a4f') {
+        fetchedModels = data.data.map((m: any) => ({ ...m, provider }));
+      } else if (provider === 'gemini') {
+        fetchedModels = data.models.map((m: any) => ({
+          id: m.name.replace('models/', ''), name: m.displayName, provider: 'gemini'
+        }));
+      }
+      setModels(prev => ({ ...prev, [provider]: fetchedModels }));
+    })
+    .catch(error => toast({ variant: 'destructive', title: 'Error', description: error.message }))
+    .finally(() => setIsModelsLoading(false));
+  }, [apiKeys, toast]);
 
   // Load state from localStorage on initial render
   useEffect(() => {
@@ -66,7 +101,7 @@ export default function App() {
     } else {
       addChat();
     }
-  }, []);
+  }, [fetchModelsForProvider]);
 
   // Persist state to localStorage
   useEffect(() => {
@@ -82,41 +117,6 @@ export default function App() {
       localStorage.setItem('active_chat_id', activeChatId);
     }
   }, [activeChatId]);
-
-  const fetchModelsForProvider = (provider: Provider, forceApiKey?: string) => {
-    const apiKey = forceApiKey || apiKeys[provider];
-    if (!apiKey) {
-      toast({ variant: 'destructive', title: 'API Key Missing', description: `Please set the ${provider} API key in Settings.`})
-      return;
-    }
-
-    setIsModelsLoading(true);
-    fetch(`/api/models?provider=${provider}`, {
-      headers: { 'Authorization': `Bearer ${apiKey}` }
-    })
-    .then(res => {
-      if (!res.ok) {
-        if (res.status === 429) {
-          throw new Error(`${provider.toUpperCase()} free limit reached. Please check your account.`);
-        }
-        throw new Error(`Failed to fetch ${provider} models.`);
-      }
-      return res.json();
-    })
-    .then(data => {
-      let fetchedModels: Model[] = [];
-      if (provider === 'openrouter' || provider === 'a4f') {
-        fetchedModels = data.data.map((m: any) => ({ ...m, provider }));
-      } else if (provider === 'gemini') {
-        fetchedModels = data.models.map((m: any) => ({
-          id: m.name.replace('models/', ''), name: m.displayName, provider: 'gemini'
-        }));
-      }
-      setModels(prev => ({ ...prev, [provider]: fetchedModels }));
-    })
-    .catch(error => toast({ variant: 'destructive', title: 'Error', description: error.message }))
-    .finally(() => setIsModelsLoading(false));
-  };
   
   const handleApiKeySave = (provider: Provider | SarvamApiKey, newApiKey: string) => {
     const trimmedKey = newApiKey.trim();

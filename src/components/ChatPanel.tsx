@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, useRef, FormEvent, useMemo } from 'react';
+import { useState, useEffect, useRef, FormEvent, useMemo, useCallback } from 'react';
 import type { Message, Model, Provider, ChatInstance } from "@/lib/types";
 import { Bot, Check, ChevronDown, Loader2, Send } from "lucide-react";
 import { cn } from '@/lib/utils';
@@ -51,11 +51,13 @@ export default function ChatPanel({
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isLoading]);
   
+  const memoizedOnModelsNeedUpdate = useCallback(onModelsNeedUpdate, []);
+
   useEffect(() => {
     if (apiKeys[selectedProvider] && models.filter(m => m.provider === selectedProvider).length === 0) {
-      onModelsNeedUpdate(selectedProvider);
+      memoizedOnModelsNeedUpdate(selectedProvider);
     }
-  }, [selectedProvider, apiKeys, models, onModelsNeedUpdate]);
+  }, [selectedProvider, apiKeys, models, memoizedOnModelsNeedUpdate]);
   
   const filteredModels = useMemo(() => {
     return models

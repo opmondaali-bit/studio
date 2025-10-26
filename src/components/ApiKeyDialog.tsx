@@ -1,6 +1,7 @@
 
 "use client";
 
+import * as React from "react";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -13,16 +14,15 @@ interface ApiKeyInputProps {
   provider: Provider | SarvamApiKey;
   providerName: string;
   initialKey?: string;
-  onSave: (provider: Provider | SarvamApiKey, key: string) => void;
 }
 
 function ApiKeyInput({ provider, providerName, initialKey = '' }: ApiKeyInputProps) {
   const [key, setKey] = useState(initialKey);
   const [showKey, setShowKey] = useState(false);
-  const { onApiKeySave, onClose } = useDialogContext();
+  const { onApiKeySave } = useDialogContext();
 
   useEffect(() => {
-    setKey(initialKey);
+    setKey(initialKey || '');
   }, [initialKey]);
 
   const handleSave = () => {
@@ -118,4 +118,3 @@ export function ApiKeyDialog({ open, apiKeys, onApiKeySave, onClose }: { open: b
     </Dialog>
   );
 }
-
