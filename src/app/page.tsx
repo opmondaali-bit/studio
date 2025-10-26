@@ -31,7 +31,7 @@ export default function App() {
   const fetchModelsForProvider = useCallback((provider: Provider, forceApiKey?: string) => {
     const apiKey = forceApiKey || apiKeys[provider];
     if (!apiKey) {
-      toast({ variant: 'destructive', title: 'API Key Missing', description: `Please set the ${provider} API key in Settings.`})
+      // Don't toast here, it can be annoying on first load
       return;
     }
 
@@ -174,11 +174,14 @@ export default function App() {
   const activeChat = chats.find(chat => chat.id === activeChatId);
   const allModels = [...models.openrouter, ...models.gemini, ...models.a4f, ...models.openai];
 
+  const availableProviders = Object.keys(models).filter(p => models[p as Provider].length > 0) as Provider[];
+
   return (
     <>
       <div className="flex h-dvh w-dvw text-sm p-4 gap-4">
         <LeftSidebar
-          allModels={allModels}
+          availableProviders={availableProviders}
+          models={models}
           activeChat={activeChat}
           onUpdateChat={updateChat}
         />
@@ -234,8 +237,15 @@ export default function App() {
   );
 }
 
-const LeftSidebar = ({ activeChat, onUpdateChat, allModels }: { activeChat?: ChatInstance, onUpdateChat: (id: string, updates: Partial<ChatInstance>) => void, allModels: Model[]}) => {
+const LeftSidebar = ({ activeChat, onUpdateChat, models, availableProviders }: { activeChat?: ChatInstance, onUpdateChat: (id: string, updates: Partial<ChatInstance>) => void, models: Record<Provider, Model[]>, availableProviders: Provider[] }) => {
   const [open, setOpen] = useState(false);
+  const [selectedProvider, setSelectedProvider] = useState<Provider>('gemini');
+
+  useEffect(() => {
+    if (activeChat?.provider) {
+      setSelectedProvider(activeChat.provider);
+    }
+  }, [activeChat?.provider]);
 
   const handleSelect = (model: Model) => {
     if (activeChat) {
@@ -254,22 +264,42 @@ const LeftSidebar = ({ activeChat, onUpdateChat, allModels }: { activeChat?: Cha
     return model.pricing?.prompt ? 'Pro' : null;
   }
 
-  const groupedModels = allModels.reduce((acc, model) => {
-    const provider = model.provider || 'unknown';
-    if (!acc[provider]) {
-      acc[provider] = [];
-    }
-    acc[provider].push(model);
-    return acc;
-  }, {} as Record<Provider | 'unknown', Model[]>);
+  const providerNames: Record<Provider, string> = {
+    openai: 'OpenAI',
+    gemini: 'Gemini',
+    openrouter: 'OpenRouter',
+    a4f: 'A4F.co'
+  }
+
+  const currentModels = models[selectedProvider] || [];
 
   return (
     <aside className="w-64 h-full flex-col glass-pane p-2 hidden md:flex">
       <h1 className="font-headline text-2xl font-bold text-center py-4 px-2 text-white">GlassAI</h1>
       <div className="flex-1 overflow-y-auto pr-1">
+        
+        <div className="px-2 mb-4">
+          <Label className="text-xs text-muted-foreground">Provider</Label>
+          <div className="grid grid-cols-2 gap-2 mt-2">
+            {availableProviders.map(provider => (
+              <Button 
+                key={provider} 
+                variant={selectedProvider === provider ? 'secondary' : 'ghost'} 
+                size="sm"
+                onClick={() => setSelectedProvider(provider)}
+                className="glow-on-hover"
+              >
+                {providerNames[provider]}
+              </Button>
+            ))}
+          </div>
+        </div>
+
+        <div className="px-2">
+        <Label className="text-xs text-muted-foreground">Model</Label>
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
-            <Button variant="outline" className="w-full justify-between glass-pane border-primary/50 glow-on-hover">
+            <Button variant="outline" className="w-full justify-between glass-pane border-primary/50 glow-on-hover mt-2">
               <span className="truncate">{activeChat?.model?.name || "Select a Model"}</span>
               <ChevronDown className="h-4 w-4 shrink-0" />
             </Button>
@@ -278,37 +308,36 @@ const LeftSidebar = ({ activeChat, onUpdateChat, allModels }: { activeChat?: Cha
             <Command>
               <CommandInput placeholder="Search models..." />
               <CommandList>
-                <CommandEmpty>No model found.</CommandEmpty>
-                {Object.entries(groupedModels).map(([provider, models]) => (
-                  <CommandGroup key={provider} heading={provider.charAt(0).toUpperCase() + provider.slice(1)}>
-                    {models.map((model) => {
-                      const badgeText = getModelBadge(model);
-                      return (
-                        <CommandItem
-                          key={model.id}
-                          value={`${model.name} ${model.id}`}
-                          onSelect={() => handleSelect(model)}
-                          className="flex justify-between items-center"
-                        >
-                          <div className="flex items-center truncate">
-                            <Check className={cn("mr-2 h-4 w-4", activeChat?.model?.id === model.id ? "opacity-100 text-primary" : "opacity-0")} />
-                            <span className="truncate">{model.name}</span>
-                          </div>
-                          {badgeText && (
-                             <Badge variant={badgeText === 'Free' ? 'secondary' : 'outline'} className={cn('ml-2', badgeText === 'Free' && 'text-green-400 border-green-400/50')}>
-                              {badgeText}
-                            </Badge>
-                          )}
-                        </CommandItem>
-                      )
-                    })}
-                  </CommandGroup>
-                ))}
+                <CommandEmpty>No model found for {providerNames[selectedProvider]}.</CommandEmpty>
+                <CommandGroup heading={providerNames[selectedProvider]}>
+                  {currentModels.map((model) => {
+                    const badgeText = getModelBadge(model);
+                    return (
+                      <CommandItem
+                        key={model.id}
+                        value={`${model.name} ${model.id}`}
+                        onSelect={() => handleSelect(model)}
+                        className="flex justify-between items-center"
+                      >
+                        <div className="flex items-center truncate">
+                          <Check className={cn("mr-2 h-4 w-4", activeChat?.model?.id === model.id ? "opacity-100 text-primary" : "opacity-0")} />
+                          <span className="truncate">{model.name}</span>
+                        </div>
+                        {badgeText && (
+                           <Badge variant={badgeText === 'Free' ? 'secondary' : 'outline'} className={cn('ml-2', badgeText === 'Free' && 'text-green-400 border-green-400/50')}>
+                            {badgeText}
+                          </Badge>
+                        )}
+                      </CommandItem>
+                    )
+                  })}
+                </CommandGroup>
               </CommandList>
             </Command>
           </PopoverContent>
         </Popover>
-        <div className="mt-4 p-2 text-xs text-muted-foreground">Select a model to start chatting</div>
+        </div>
+
       </div>
       <div className="p-2 border-t border-white/5">
         <Button variant="ghost" className="w-full justify-start" onClick={() => {
@@ -390,3 +419,5 @@ const RightSidebar = ({ activeChat, chats, activeChatId, setActiveChatId, addCha
     </aside>
   )
 }
+
+    
