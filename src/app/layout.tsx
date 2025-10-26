@@ -1,9 +1,10 @@
 import type {Metadata} from 'next';
 import './globals.css';
+import { Toaster } from "@/components/ui/toaster";
 
 export const metadata: Metadata = {
-  title: 'Multi-Model Chat',
-  description: 'Chat with OpenRouter and Gemini models side-by-side',
+  title: 'GlassAI Studio',
+  description: 'A modern, premium, and glassy AI chat interface.',
 };
 
 export default function RootLayout({
@@ -18,9 +19,10 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
       </head>
-      <body className="font-body antialiased">
-        <div className="fixed inset-0 -z-10 h-full w-full animated-gradient" />
+      <body className="font-body antialiased overflow-hidden">
+        <div className="animated-background" />
         {children}
+        <Toaster />
       </body>
     </html>
   );

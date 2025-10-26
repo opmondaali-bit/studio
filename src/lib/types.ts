@@ -6,18 +6,19 @@ export interface Message {
 
 export interface Model {
   id: string;
-  name: string;
-  provider?: Provider;
+  name:string;
+  provider: Provider;
 }
 
 export type Provider = 'openrouter' | 'gemini';
 
 export interface ChatInstance {
     id: string;
-    provider?: Provider;
+    name: string;
+    provider: Provider;
     model?: Model;
-    messages?: Message[];
-    isStreaming?: boolean;
+    messages: Message[];
+    isStreaming: boolean;
 }
 
 export interface PreviewContent {

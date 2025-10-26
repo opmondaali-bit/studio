@@ -1,0 +1,120 @@
+
+"use client";
+
+import { Bot, Code, Download, Image as ImageIcon, Loader2, User } from "lucide-react";
+import { cn } from "@/lib/utils";
+import type { Message, PreviewContent } from "@/lib/types";
+import PreviewPanel from "./PreviewPanel";
+import { Button } from "./ui/button";
+
+interface MessageBubbleProps {
+  message?: Message;
+  isLoading?: boolean;
+}
+
+const getPreviewContent = (text: string): PreviewContent | null => {
+    const htmlMatch = text.match(/```html\n([\s\S]*?)```/);
+    if (htmlMatch) return { type: 'html', content: htmlMatch[1] };
+
+    const plainHtmlMatch = text.match(/^(<!DOCTYPE html>|<html>)/i);
+    if(plainHtmlMatch) return { type: 'html', content: text };
+
+    const imageMatch = text.match(/(https?:\/\/[^\s]+(\.png|\.jpg|\.jpeg|\.gif|\.webp)[^\s]*)/);
+    if (imageMatch) return { type: 'image', content: imageMatch[0] };
+    
+    const dataUrlMatch = text.match(/data:image\/[a-zA-Z]+;base64,[^\s`]+/);
+    if(dataUrlMatch) return { type: 'image', content: dataUrlMatch[0] };
+
+    return null;
+}
+
+const downloadFile = (content: string, fileName: string, mimeType: string) => {
+    const isDataUrl = content.startsWith('data:');
+    if (isDataUrl) {
+      const link = document.createElement('a');
+      link.href = content;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } else {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+};
+
+export default function MessageBubble({ message, isLoading }: MessageBubbleProps) {
+  if (isLoading) {
+    return (
+      <div className="flex items-start gap-3">
+        <div className="flex-shrink-0 w-8 h-8 rounded-full bg-muted flex items-center justify-center">
+            <Bot className="w-5 h-5 text-primary" />
+        </div>
+        <div className="glass-card px-4 py-3 rounded-xl flex items-center border-none shadow-none bg-muted">
+          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!message) return null;
+
+  const isUser = message.role === 'user';
+  const previewContent = !isUser ? getPreviewContent(message.content) : null;
+  
+  const handleDownload = () => {
+    if (previewContent) {
+        if (previewContent.type === 'html') {
+            downloadFile(previewContent.content, 'source.html', 'text/html');
+        } else if (previewContent.type === 'image') {
+            const fileName = `image.${previewContent.content.includes('jpeg') ? 'jpg' : 'png'}`;
+            downloadFile(previewContent.content, fileName, 'image/png');
+        }
+    } else {
+        downloadFile(message.content, 'response.txt', 'text/plain');
+    }
+  };
+
+  return (
+    <div className={cn("flex items-start gap-4", isUser && "justify-end")}>
+      {!isUser && (
+        <div className="flex-shrink-0 w-8 h-8 rounded-full bg-secondary flex items-center justify-center ring-1 ring-white/10">
+          <Bot className="w-5 h-5 text-accent" />
+        </div>
+      )}
+      <div className={cn("max-w-2xl flex flex-col", isUser && "items-end")}>
+        <div
+          className={cn(
+            "glass-card px-4 py-3 rounded-xl whitespace-pre-wrap",
+            isUser ? "bg-accent/80 text-white rounded-br-none" : "bg-secondary/80 rounded-bl-none",
+            "border-none shadow-none"
+          )}
+        >
+          <p>{message.content}</p>
+        </div>
+        {previewContent && (
+            <PreviewPanel type={previewContent.type} content={previewContent.content} />
+        )}
+        {!isUser && message.content && (
+             <div className="flex gap-2 mt-2">
+                <Button variant="ghost" size="sm" className="text-muted-foreground h-auto py-1 px-2 text-xs" onClick={handleDownload}>
+                    <Download className="mr-1 h-3 w-3" /> Download
+                </Button>
+            </div>
+        )}
+      </div>
+      {isUser && (
+        <div className="flex-shrink-0 w-8 h-8 rounded-full bg-accent/80 flex items-center justify-center ring-1 ring-white/10">
+          <User className="w-5 h-5 text-white" />
+        </div>
+      )}
+    </div>
+  );
+}

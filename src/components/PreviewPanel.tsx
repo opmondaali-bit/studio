@@ -1,47 +1,42 @@
 
 "use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "./ui/button";
-import { X } from "lucide-react";
-import { cn } from "@/lib/utils";
-import type { PreviewContent } from "@/lib/types";
+import { motion } from "framer-motion";
 import Image from "next/image";
+import { cn } from "@/lib/utils";
 
 interface PreviewPanelProps {
-  content: PreviewContent;
-  onClose: () => void;
+  type: 'html' | 'image';
+  content: string;
   className?: string;
 }
 
-export default function PreviewPanel({ content, onClose, className }: PreviewPanelProps) {
+export default function PreviewPanel({ type, content, className }: PreviewPanelProps) {
   return (
-    <Card className={cn("flex flex-col bg-card/50 backdrop-blur-lg", className)}>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="font-headline text-lg">Live Preview</CardTitle>
-        <Button variant="ghost" size="icon" onClick={onClose}>
-          <X className="h-5 w-5" />
-        </Button>
-      </CardHeader>
-      <CardContent className="flex-1 overflow-hidden">
-        {content.type === 'html' ? (
-          <iframe
-            srcDoc={content.content}
-            title="Preview"
-            sandbox="allow-scripts allow-modals"
-            className="w-full h-full border rounded-md bg-white"
-          />
-        ) : (
-          <div className="w-full h-full border rounded-md bg-muted flex items-center justify-center p-4 relative">
-             <Image 
-                src={content.content} 
-                alt="AI Generated Image" 
-                fill
-                style={{ objectFit: "contain" }}
-             />
-          </div>
-        )}
-      </CardContent>
-    </Card>
+    <motion.div 
+      layout
+      initial={{ opacity: 0, height: 0, marginTop: 0 }}
+      animate={{ opacity: 1, height: 'auto', marginTop: '1rem' }}
+      exit={{ opacity: 0, height: 0, marginTop: 0 }}
+      className={cn("w-full h-96 relative overflow-hidden rounded-lg border border-white/10 shadow-md", className)}
+    >
+      {type === 'html' ? (
+        <iframe
+          srcDoc={content}
+          title="Preview"
+          sandbox="allow-scripts allow-modals"
+          className="w-full h-full bg-white"
+        />
+      ) : (
+        <div className="w-full h-full bg-black/30 flex items-center justify-center p-2">
+           <Image 
+              src={content} 
+              alt="AI Generated Image" 
+              fill
+              className="object-contain"
+           />
+        </div>
+      )}
+    </motion.div>
   );
 }
