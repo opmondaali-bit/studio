@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
       return new Response(JSON.stringify({ error: 'Sarvam API key is missing' }), { status: 400 });
     }
 
-    const response = await fetch('https://api.sarvam.ai/v1/tts/generation', {
+    const response = await fetch('https://api.sarvam.ai/v1/voice/generation', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
