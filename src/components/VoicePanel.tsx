@@ -35,6 +35,7 @@ export default function VoicePanel({ apiKey }: VoicePanelProps) {
     const [voice, setVoice] = useState('en-IN-Anushka-female');
     const [pace, setPace] = useState(1.0);
     const [pitch, setPitch] = useState(1.0);
+    const [loudness, setLoudness] = useState(1.0);
     const [samplingRate, setSamplingRate] = useState('24000');
     
     const [isLoading, setIsLoading] = useState(false);
@@ -78,6 +79,7 @@ export default function VoicePanel({ apiKey }: VoicePanelProps) {
                     language: language,
                     pace: pace,
                     pitch: pitch,
+                    loudness: loudness,
                     sampling_rate: parseInt(samplingRate),
                 }),
             });
@@ -175,6 +177,10 @@ export default function VoicePanel({ apiKey }: VoicePanelProps) {
                             <Label htmlFor="pitch-slider">Pitch ({pitch.toFixed(1)})</Label>
                             <Slider id="pitch-slider" value={[pitch]} onValueChange={([v]) => setPitch(v)} min={0.5} max={2.0} step={0.1} />
                         </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="loudness-slider">Loudness ({loudness.toFixed(1)})</Label>
+                            <Slider id="loudness-slider" value={[loudness]} onValueChange={([v]) => setLoudness(v)} min={0.5} max={2.0} step={0.1} />
+                        </div>
                     </div>
 
                     {/* Actions and Output */}
@@ -203,4 +209,3 @@ export default function VoicePanel({ apiKey }: VoicePanelProps) {
         </div>
     );
 }
-
