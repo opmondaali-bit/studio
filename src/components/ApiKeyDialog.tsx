@@ -8,10 +8,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Eye, EyeOff, KeyRound } from "lucide-react";
-import type { Provider, SarvamApiKey } from "@/lib/types";
+import type { Provider } from "@/lib/types";
 
 interface ApiKeyInputProps {
-  provider: Provider | SarvamApiKey;
+  provider: Provider;
   providerName: string;
   initialKey?: string;
 }
@@ -66,7 +66,7 @@ function ApiKeyInput({ provider, providerName, initialKey = '' }: ApiKeyInputPro
 }
 
 const DialogContext = React.createContext<{
-  onApiKeySave: (provider: Provider | SarvamApiKey, key: string) => void;
+  onApiKeySave: (provider: Provider, key: string) => void;
   onClose: () => void;
 }>({
   onApiKeySave: () => {},
@@ -76,7 +76,7 @@ const DialogContext = React.createContext<{
 const useDialogContext = () => React.useContext(DialogContext);
 
 
-export function ApiKeyDialog({ open, apiKeys, onApiKeySave, onClose }: { open: boolean, apiKeys: { openrouter?: string; gemini?: string; a4f?: string; sarvam?: string }, onApiKeySave: (provider: Provider | SarvamApiKey, key: string) => void, onClose: () => void }) {
+export function ApiKeyDialog({ open, apiKeys, onApiKeySave, onClose }: { open: boolean, apiKeys: { openrouter?: string; gemini?: string; a4f?: string; }, onApiKeySave: (provider: Provider, key: string) => void, onClose: () => void }) {
   
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
@@ -103,11 +103,6 @@ export function ApiKeyDialog({ open, apiKeys, onApiKeySave, onClose }: { open: b
               provider="a4f"
               providerName="A4F.co"
               initialKey={apiKeys.a4f}
-            />
-             <ApiKeyInput
-              provider="sarvam"
-              providerName="Sarvam AI"
-              initialKey={apiKeys.sarvam}
             />
           </div>
         </DialogContext.Provider>

@@ -3,18 +3,15 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useToast } from "@/hooks/use-toast";
-import type { Model, ChatInstance, Provider, SarvamApiKey } from "@/lib/types";
-import { PlusCircle, MessageSquare, Settings, Trash2, Music } from "lucide-react";
+import type { Model, ChatInstance, Provider } from "@/lib/types";
+import { PlusCircle, MessageSquare, Settings, Trash2 } from "lucide-react";
 import ChatPanel from '@/components/ChatPanel';
-import VoicePanel from '@/components/VoicePanel';
 import { ApiKeyDialog } from '@/components/ApiKeyDialog';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarItem, SidebarList } from '@/components/Sidebar';
 import { AnimatePresence, motion } from 'framer-motion';
 
-type ActiveTab = 'chat' | 'voice';
-
 export default function App() {
-  const [apiKeys, setApiKeys] = useState<{ openrouter?: string; gemini?: string; a4f?: string; sarvam?: string; }>({});
+  const [apiKeys, setApiKeys] = useState<{ openrouter?: string; gemini?: string; a4f?: string; }>({});
   const [isApiDialogOpen, setIsApiDialogOpen] = useState(false);
   
   const [models, setModels] = useState<{openrouter: Model[], gemini: Model[], a4f: Model[]}>({ openrouter: [], gemini: [], a4f: [] });
@@ -22,7 +19,6 @@ export default function App() {
   
   const [chats, setChats] = useState<ChatInstance[]>([]);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<ActiveTab>('chat');
 
   const { toast } = useToast();
 
@@ -66,13 +62,11 @@ export default function App() {
     const openrouterKey = localStorage.getItem('openrouter_api_key');
     const geminiKey = localStorage.getItem('gemini_api_key');
     const a4fKey = localStorage.getItem('a4f_api_key');
-    const sarvamKey = localStorage.getItem('sarvam_api_key');
 
-    const loadedKeys: { openrouter?: string; gemini?: string; a4f?: string, sarvam?: string } = {};
+    const loadedKeys: { openrouter?: string; gemini?: string; a4f?: string } = {};
     if (openrouterKey) loadedKeys.openrouter = openrouterKey;
     if (geminiKey) loadedKeys.gemini = geminiKey;
     if (a4fKey) loadedKeys.a4f = a4fKey;
-    if (sarvamKey) loadedKeys.sarvam = sarvamKey;
     setApiKeys(loadedKeys);
     
     if (openrouterKey) fetchModelsForProvider('openrouter', openrouterKey);
@@ -119,21 +113,17 @@ export default function App() {
     }
   }, [activeChatId]);
   
-  const handleApiKeySave = (provider: Provider | SarvamApiKey, newApiKey: string) => {
+  const handleApiKeySave = (provider: Provider, newApiKey: string) => {
     const trimmedKey = newApiKey.trim();
     const newKeys = { ...apiKeys, [provider]: trimmedKey };
     setApiKeys(newKeys);
     localStorage.setItem(`${provider}_api_key`, trimmedKey);
     if(trimmedKey) {
-        if (provider !== 'sarvam') {
-          fetchModelsForProvider(provider, trimmedKey);
-        }
+        fetchModelsForProvider(provider, trimmedKey);
         toast({ title: 'API Key Saved', description: `${provider} key has been updated.`});
     } else {
         localStorage.removeItem(`${provider}_api_key`);
-        if (provider !== 'sarvam') {
-          setModels(prev => ({ ...prev, [provider]: [] }));
-        }
+        setModels(prev => ({ ...prev, [provider]: [] }));
         toast({ title: 'API Key Cleared', description: `${provider} key has been removed.`});
     }
     setIsApiDialogOpen(false);
@@ -180,49 +170,36 @@ export default function App() {
                 <h2 className="text-xl font-headline font-semibold text-white">GlassAI Studio</h2>
             </SidebarHeader>
             <SidebarContent className="p-2">
+                <div className="mt-4 text-xs font-medium text-muted-foreground/80 px-2 mb-2">Recent Chats</div>
                 <SidebarList>
-                    <SidebarItem isActive={activeTab === 'chat'} onClick={() => setActiveTab('chat')}>
-                        <MessageSquare className="w-4 h-4 mr-2" /> Chat
-                    </SidebarItem>
-                     <SidebarItem isActive={activeTab === 'voice'} onClick={() => setActiveTab('voice')}>
-                        <Music className="w-4 h-4 mr-2" /> Text to Voice
-                    </SidebarItem>
+                  <SidebarItem onClick={addChat} className="text-accent hover:text-white">
+                      <PlusCircle className="w-4 h-4 mr-2" /> New Chat
+                  </SidebarItem>
+                  <AnimatePresence>
+                    {chats.map(chat => (
+                        <motion.div
+                          key={chat.id}
+                          layout
+                          initial={{ opacity: 0, y: -10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, x: -20, transition: { duration: 0.2 } }}
+                        >
+                          <SidebarItem 
+                              isActive={activeChatId === chat.id}
+                              onClick={() => setActiveChatId(chat.id)}
+                              className="group"
+                          >
+                            <MessageSquare className="w-4 h-4 mr-2" />
+                            <span className="truncate flex-1">{getChatName(chat)}</span>
+                            <Trash2 
+                                className="w-4 h-4 ml-2 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity"
+                                onClick={(e) => { e.stopPropagation(); removeChat(chat.id); }}
+                            />
+                          </SidebarItem>
+                        </motion.div>
+                    ))}
+                  </AnimatePresence>
                 </SidebarList>
-
-                {activeTab === 'chat' && (
-                  <>
-                    <div className="mt-4 text-xs font-medium text-muted-foreground/80 px-2 mb-2">Recent Chats</div>
-                    <SidebarList>
-                      <SidebarItem onClick={addChat} className="text-accent hover:text-white">
-                          <PlusCircle className="w-4 h-4 mr-2" /> New Chat
-                      </SidebarItem>
-                      <AnimatePresence>
-                        {chats.map(chat => (
-                            <motion.div
-                              key={chat.id}
-                              layout
-                              initial={{ opacity: 0, y: -10 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              exit={{ opacity: 0, x: -20, transition: { duration: 0.2 } }}
-                            >
-                              <SidebarItem 
-                                  isActive={activeChatId === chat.id}
-                                  onClick={() => setActiveChatId(chat.id)}
-                                  className="group"
-                              >
-                                <MessageSquare className="w-4 h-4 mr-2" />
-                                <span className="truncate flex-1">{getChatName(chat)}</span>
-                                <Trash2 
-                                    className="w-4 h-4 ml-2 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity"
-                                    onClick={(e) => { e.stopPropagation(); removeChat(chat.id); }}
-                                />
-                              </SidebarItem>
-                            </motion.div>
-                        ))}
-                      </AnimatePresence>
-                    </SidebarList>
-                  </>
-                )}
             </SidebarContent>
             <SidebarFooter>
                 <SidebarList>
@@ -235,7 +212,7 @@ export default function App() {
         
         <main className="flex-1 flex flex-col h-dvh relative">
           <AnimatePresence mode="wait">
-            {activeTab === 'chat' && activeChat && (
+            {activeChat ? (
               <motion.div
                 key={activeChat.id}
                 className="w-full h-full"
@@ -253,26 +230,13 @@ export default function App() {
                     onModelsNeedUpdate={fetchModelsForProvider}
                 />
               </motion.div>
-            )}
-             {activeTab === 'chat' && !activeChat && (
+            ) : (
               <div className="flex-1 flex items-center justify-center text-muted-foreground">
                 <div className="text-center">
                   <h2 className="text-2xl font-headline">Welcome to GlassAI Studio</h2>
                   <p>Start a new chat from the sidebar.</p>
                 </div>
               </div>
-            )}
-            {activeTab === 'voice' && (
-               <motion.div
-                key="voice-panel"
-                className="w-full h-full"
-                initial={{ opacity: 0.5, scale: 0.98 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0.5, scale: 0.98 }}
-                transition={{ duration: 0.2 }}
-              >
-                <VoicePanel apiKey={apiKeys.sarvam} />
-              </motion.div>
             )}
           </AnimatePresence>
         </main>

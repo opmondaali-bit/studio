@@ -16,7 +16,6 @@ export interface Model {
 }
 
 export type Provider = 'openrouter' | 'gemini' | 'a4f';
-export type SarvamApiKey = 'sarvam';
 
 
 export interface ChatInstance {
@@ -31,13 +30,5 @@ export interface ChatInstance {
 export interface PreviewContent {
     type: 'html' | 'image';
     content: string;
-}
-
-export interface SarvamVoice {
-    voice_id: string;
-    language: string;
-    gender: 'female' | 'male';
-    name: string;
-    style?: string;
 }
     
