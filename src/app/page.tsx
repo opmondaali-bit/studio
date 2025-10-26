@@ -374,7 +374,7 @@ const RightSidebar = ({ activeChat, chats, activeChatId, setActiveChatId, addCha
       <div className="flex-1 overflow-y-auto py-2">
         {activeChat ? (
           <div className="px-2 text-xs space-y-2">
-            <p><strong className="text-muted-foreground">Provider:</strong> <Badge variant="secondary">{activeChat.provider}</Badge></p>
+            <div><strong className="text-muted-foreground">Provider:</strong> <Badge variant="secondary">{activeChat.provider}</Badge></div>
             <p><strong className="text-muted-foreground">Model:</strong> {activeChat.model?.name}</p>
             <p><strong className="text-muted-foreground">Messages:</strong> {activeChat.messages.length}</p>
           </div>
@@ -424,5 +424,3 @@ const RightSidebar = ({ activeChat, chats, activeChatId, setActiveChatId, addCha
     </aside>
   )
 }
-
-    
