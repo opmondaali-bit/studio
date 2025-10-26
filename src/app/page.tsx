@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
@@ -222,7 +223,7 @@ export default function App() {
           setActiveChatId={setActiveChatId}
           addChat={addChat}
           removeChat={removeChat}
-          onUpdateChat={updateChat}
+          updateChat={updateChat}
           onOpenSettings={() => setIsApiDialogOpen(true)}
         />
       </div>
@@ -340,18 +341,22 @@ const LeftSidebar = ({ activeChat, onUpdateChat, models, availableProviders }: {
 
       </div>
       <div className="p-2 border-t border-white/5">
-        <Button variant="ghost" className="w-full justify-start" onClick={() => {
-          if (activeChat) onUpdateChat(activeChat.id, {isStreaming: !activeChat.isStreaming})
-        }}>
+        <div
+          role="button"
+          onClick={() => {
+            if (activeChat) onUpdateChat(activeChat.id, { isStreaming: !activeChat.isStreaming });
+          }}
+          className="flex items-center w-full justify-start p-2 rounded-md transition-colors text-sm font-medium hover:bg-accent hover:text-accent-foreground cursor-pointer"
+        >
           <SlidersHorizontal className="mr-2 h-4 w-4" /> Stream Response
-          {activeChat && <Switch checked={activeChat.isStreaming} className="ml-auto" />}
-        </Button>
+          {activeChat && <Switch checked={activeChat.isStreaming} className="ml-auto pointer-events-none" />}
+        </div>
       </div>
     </aside>
   )
 }
 
-const RightSidebar = ({ activeChat, chats, activeChatId, setActiveChatId, addChat, removeChat, onUpdateChat, onOpenSettings }: any) => {
+const RightSidebar = ({ activeChat, chats, activeChatId, setActiveChatId, addChat, removeChat, updateChat, onOpenSettings }: any) => {
   
   const getChatName = (chat: ChatInstance) => {
     if(chat.messages && chat.messages.length > 0 && chat.messages[0].content) {
