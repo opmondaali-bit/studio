@@ -2,48 +2,45 @@ import { NextRequest, NextResponse } from 'next/server';
 
 export const runtime = 'edge';
 
-// Helper to transform Gemini messages to a compatible format if needed
-const transformGeminiMessages = (messages: any[]) => {
-    return messages.map(msg => ({
-      role: msg.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: msg.content }]
-    }));
+const transformMessagesToGemini = (messages: any[]) => {
+    // Gemini requires alternating user/model roles. Filter out any consecutive messages from the same role.
+    const geminiMessages: any[] = [];
+    let lastRole: string | null = null;
+    messages.forEach(msg => {
+        const currentRole = msg.role === 'assistant' ? 'model' : 'user';
+        if (currentRole !== lastRole) {
+            geminiMessages.push({
+                role: currentRole,
+                parts: [{ text: msg.content }]
+            });
+            lastRole = currentRole;
+        }
+    });
+    return geminiMessages;
 };
 
-const streamGeminiResponse = (geminiStream: ReadableStream<Uint8Array>) => {
-  return new ReadableStream({
-    async start(controller) {
-      const reader = geminiStream.getReader();
-      const decoder = new TextDecoder();
-      
-      try {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          
-          const chunk = decoder.decode(value, { stream: true });
-          // Gemini streaming format is different, it sends chunks of JSON-like data.
-          // We need to parse it to extract the text.
-          const lines = chunk.split('\n');
-          for (const line of lines) {
-            if (line.trim().startsWith('"text":')) {
-              try {
-                const textPart = line.substring(line.indexOf(':') + 1).replace(/"/g, '').replace(/,/g, '');
-                if (textPart.trim()) {
-                  controller.enqueue(textPart);
-                }
-              } catch (e) {
-                 // Ignore parsing errors, it might be a partial chunk
-              }
+const streamGeminiResponse = () => {
+  return new TransformStream({
+    async transform(chunk, controller) {
+      const chunkStr = new TextDecoder().decode(chunk);
+      // Gemini's streaming API (streamGenerateContent with alt=sse) sends SSE-like chunks.
+      // They look like: data: {"candidates": [{"content": {"parts": [{"text": "some text"}]...}}
+      const lines = chunkStr.split('\n');
+      for (const line of lines) {
+        if (line.trim().startsWith('data:')) {
+          const jsonStr = line.trim().substring(5);
+          try {
+            const parsed = JSON.parse(jsonStr);
+            const text = parsed.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (text) {
+              controller.enqueue(new TextEncoder().encode(text));
             }
+          } catch (e) {
+            // Ignore parsing errors for partial chunks
           }
         }
-      } catch (error) {
-        controller.error(error);
-      } finally {
-        controller.close();
       }
-    }
+    },
   });
 };
 
@@ -117,13 +114,14 @@ export async function POST(req: NextRequest) {
         return new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } });
       }
     } else if (provider === 'gemini') {
+        const endpoint = stream ? 'streamGenerateContent' : 'generateContent';
         const streamQuery = stream ? 'alt=sse' : '';
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?key=${apiKey}&${streamQuery}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:${endpoint}?key=${apiKey}&${streamQuery}`;
         
         const geminiResponse = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contents: transformGeminiMessages(messages) }),
+            body: JSON.stringify({ contents: transformMessagesToGemini(messages) }),
         });
 
         if (!geminiResponse.ok) {
@@ -132,11 +130,11 @@ export async function POST(req: NextRequest) {
         }
         
         if (stream && geminiResponse.body) {
-            return new Response(streamGeminiResponse(geminiResponse.body), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+            return new Response(geminiResponse.body.pipeThrough(streamGeminiResponse()), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
         } else {
             const data = await geminiResponse.json();
             const content = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-            // We need to shape this like the OpenRouter response for consistency on the client
+            // Shape this like the OpenRouter response for client consistency
             const formattedResponse = { choices: [{ message: { content } }] };
             return new Response(JSON.stringify(formattedResponse), { headers: { 'Content-Type': 'application/json' } });
         }

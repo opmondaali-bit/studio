@@ -54,18 +54,19 @@ export default function ChatPanel({ panelId, models, isModelsLoading, apiKeys }:
     // Persist and retrieve state from localStorage
     const savedState = localStorage.getItem(`chat_panel_${panelId}`);
     if (savedState) {
-      const { selectedProvider, selectedModel, messages } = JSON.parse(savedState);
+      const { selectedProvider, selectedModel, messages, isStreaming: savedIsStreaming } = JSON.parse(savedState);
       if(selectedProvider) setSelectedProvider(selectedProvider);
       if(selectedModel) setSelectedModel(selectedModel);
       if(messages) setMessages(messages);
+      if(savedIsStreaming !== undefined) setIsStreaming(savedIsStreaming);
     }
   }, [panelId]);
 
   useEffect(() => {
     // Save state to localStorage on change
-    const stateToSave = { selectedProvider, selectedModel, messages };
+    const stateToSave = { selectedProvider, selectedModel, messages, isStreaming };
     localStorage.setItem(`chat_panel_${panelId}`, JSON.stringify(stateToSave));
-  }, [selectedProvider, selectedModel, messages, panelId]);
+  }, [selectedProvider, selectedModel, messages, isStreaming, panelId]);
 
 
   const handleModelSelect = (model: Model) => {
@@ -126,6 +127,7 @@ export default function ChatPanel({ panelId, models, isModelsLoading, apiKeys }:
         while (true) {
           const { done, value } = await reader.read();
           if (done) break;
+          // The backend now sends plain text chunks for both providers
           const chunk = decoder.decode(value);
           assistantResponse += chunk;
           setMessages(prev => {
@@ -205,7 +207,6 @@ export default function ChatPanel({ panelId, models, isModelsLoading, apiKeys }:
                         id={`stream-mode-${panelId}`}
                         checked={isStreaming}
                         onCheckedChange={setIsStreaming}
-                        disabled={selectedProvider === 'gemini'}
                     />
                     <Label htmlFor={`stream-mode-${panelId}`} className="flex items-center gap-2 text-sm">
                         <Sparkles className="w-4 h-4" /> Stream
