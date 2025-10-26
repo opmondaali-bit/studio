@@ -78,8 +78,8 @@ export default {
           },
         },
         'pulse': {
-          '0%, 100%': { transform: 'scale(1)', opacity: '0.8' },
-          '50%': { transform: 'scale(1.2)', opacity: '1' },
+          '0%, 100%': { opacity: '0.8' },
+          '50%': { opacity: '1' },
         }
       },
       animation: {
