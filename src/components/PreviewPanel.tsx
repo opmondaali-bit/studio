@@ -18,7 +18,7 @@ export default function PreviewPanel({ type, content, className }: PreviewPanelP
       initial={{ opacity: 0, height: 0, marginTop: 0 }}
       animate={{ opacity: 1, height: 'auto', marginTop: '1rem' }}
       exit={{ opacity: 0, height: 0, marginTop: 0 }}
-      className={cn("w-full h-96 relative overflow-hidden rounded-lg border border-white/10 shadow-md", className)}
+      className={cn("w-full h-96 relative overflow-hidden rounded-lg border border-white/5 shadow-md bg-black/30", className)}
     >
       {type === 'html' ? (
         <iframe
@@ -28,7 +28,7 @@ export default function PreviewPanel({ type, content, className }: PreviewPanelP
           className="w-full h-full bg-white"
         />
       ) : (
-        <div className="w-full h-full bg-black/30 flex items-center justify-center p-2">
+        <div className="w-full h-full flex items-center justify-center p-2">
            <Image 
               src={content} 
               alt="AI Generated Image" 

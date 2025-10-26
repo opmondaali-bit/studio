@@ -1,11 +1,12 @@
 
 "use client";
 
-import { Bot, Code, Download, Image as ImageIcon, Loader2, User } from "lucide-react";
+import { Bot, Download, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Message, PreviewContent } from "@/lib/types";
 import PreviewPanel from "./PreviewPanel";
 import { Button } from "./ui/button";
+import { motion } from "framer-motion";
 
 interface MessageBubbleProps {
   message?: Message;
@@ -54,11 +55,25 @@ export default function MessageBubble({ message, isLoading }: MessageBubbleProps
   if (isLoading) {
     return (
       <div className="flex items-start gap-3">
-        <div className="flex-shrink-0 w-8 h-8 rounded-full bg-muted flex items-center justify-center">
+        <div className="flex-shrink-0 w-8 h-8 rounded-full bg-secondary flex items-center justify-center">
             <Bot className="w-5 h-5 text-primary" />
         </div>
-        <div className="glass-card px-4 py-3 rounded-xl flex items-center border-none shadow-none bg-muted">
-          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        <div className="bg-secondary/50 backdrop-blur-sm px-4 py-3 rounded-xl flex items-center border border-white/5">
+          <motion.div
+            className="w-2 h-2 bg-primary rounded-full"
+            animate={{ scale: [1, 1.5, 1], opacity: [0.5, 1, 0.5] }}
+            transition={{ duration: 1, repeat: Infinity, ease: "easeInOut" }}
+          />
+           <motion.div
+            className="w-2 h-2 bg-primary rounded-full mx-1"
+            animate={{ scale: [1, 1.5, 1], opacity: [0.5, 1, 0.5] }}
+            transition={{ duration: 1, repeat: Infinity, ease: "easeInOut", delay: 0.2 }}
+          />
+           <motion.div
+            className="w-2 h-2 bg-primary rounded-full"
+            animate={{ scale: [1, 1.5, 1], opacity: [0.5, 1, 0.5] }}
+            transition={{ duration: 1, repeat: Infinity, ease: "easeInOut", delay: 0.4 }}
+          />
         </div>
       </div>
     );
@@ -85,16 +100,15 @@ export default function MessageBubble({ message, isLoading }: MessageBubbleProps
   return (
     <div className={cn("flex items-start gap-4", isUser && "justify-end")}>
       {!isUser && (
-        <div className="flex-shrink-0 w-8 h-8 rounded-full bg-secondary flex items-center justify-center ring-1 ring-white/10">
-          <Bot className="w-5 h-5 text-accent" />
+        <div className="flex-shrink-0 w-8 h-8 rounded-full bg-secondary flex items-center justify-center ring-1 ring-white/5 shadow-lg shadow-black/20">
+          <Bot className="w-5 h-5 text-primary" />
         </div>
       )}
-      <div className={cn("max-w-2xl flex flex-col", isUser && "items-end")}>
+      <div className={cn("max-w-2xl flex flex-col group", isUser && "items-end")}>
         <div
           className={cn(
-            "glass-card px-4 py-3 rounded-xl whitespace-pre-wrap",
-            isUser ? "bg-accent/80 text-white rounded-br-none" : "bg-secondary/80 rounded-bl-none",
-            "border-none shadow-none"
+            "bg-secondary/30 backdrop-blur-sm px-4 py-3 rounded-xl whitespace-pre-wrap border border-white/5 shadow-lg shadow-black/20 transition-shadow duration-300",
+            isUser ? "bg-primary/20 text-white rounded-br-none hover:shadow-primary/20" : "rounded-bl-none hover:shadow-accent/10",
           )}
         >
           <p>{message.content}</p>
@@ -103,15 +117,15 @@ export default function MessageBubble({ message, isLoading }: MessageBubbleProps
             <PreviewPanel type={previewContent.type} content={previewContent.content} />
         )}
         {!isUser && message.content && (
-             <div className="flex gap-2 mt-2">
-                <Button variant="ghost" size="sm" className="text-muted-foreground h-auto py-1 px-2 text-xs" onClick={handleDownload}>
+             <div className="flex gap-2 mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                <Button variant="ghost" size="sm" className="text-muted-foreground h-auto py-1 px-2 text-xs hover:bg-white/5 hover:text-white" onClick={handleDownload}>
                     <Download className="mr-1 h-3 w-3" /> Download
                 </Button>
             </div>
         )}
       </div>
       {isUser && (
-        <div className="flex-shrink-0 w-8 h-8 rounded-full bg-accent/80 flex items-center justify-center ring-1 ring-white/10">
+        <div className="flex-shrink-0 w-8 h-8 rounded-full bg-accent flex items-center justify-center ring-1 ring-white/5 shadow-lg shadow-accent/20">
           <User className="w-5 h-5 text-white" />
         </div>
       )}

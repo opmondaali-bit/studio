@@ -4,11 +4,17 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useToast } from "@/hooks/use-toast";
 import type { Model, ChatInstance, Provider } from "@/lib/types";
-import { PlusCircle, MessageSquare, Settings, Trash2 } from "lucide-react";
+import { PlusCircle, MessageSquare, Settings, Trash2, Bot, Info, SlidersHorizontal, Check, ChevronDown } from "lucide-react";
 import ChatPanel from '@/components/ChatPanel';
 import { ApiKeyDialog } from '@/components/ApiKeyDialog';
-import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarItem, SidebarList } from '@/components/Sidebar';
 import { AnimatePresence, motion } from 'framer-motion';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 
 export default function App() {
   const [apiKeys, setApiKeys] = useState<{ openrouter?: string; gemini?: string; a4f?: string; openai?: string; }>({});
@@ -71,10 +77,8 @@ export default function App() {
     if (a4fKey) loadedKeys.a4f = a4fKey;
     if (openaiKey) loadedKeys.openai = openaiKey;
     
-    // Set keys first
     setApiKeys(loadedKeys);
     
-    // Then fetch models using a separate function to avoid dependency loop issues
     const fetchInitialModels = (keys: typeof loadedKeys) => {
       if (keys.openrouter) fetchModelsForProvider('openrouter', keys.openrouter);
       if (keys.gemini) fetchModelsForProvider('gemini', keys.gemini);
@@ -83,7 +87,6 @@ export default function App() {
     }
     
     fetchInitialModels(loadedKeys);
-
 
     const savedChats = localStorage.getItem('chat_instances');
     if (savedChats) {
@@ -109,7 +112,6 @@ export default function App() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Persist state to localStorage
   useEffect(() => {
     if (chats.length > 0) {
       localStorage.setItem('chat_instances', JSON.stringify(chats));
@@ -170,63 +172,18 @@ export default function App() {
   };
   
   const activeChat = chats.find(chat => chat.id === activeChatId);
-
-  const getChatName = (chat: ChatInstance) => {
-    if(chat.messages && chat.messages.length > 0 && chat.messages[0].content) {
-      return chat.messages[0].content.substring(0, 30);
-    }
-    return chat.name;
-  }
+  const allModels = [...models.openrouter, ...models.gemini, ...models.a4f, ...models.openai];
 
   return (
     <>
-      <div className="flex h-dvh w-dvw text-sm">
-        <Sidebar>
-            <SidebarHeader>
-                <h2 className="text-xl font-headline font-semibold text-white">GlassAI Studio</h2>
-            </SidebarHeader>
-            <SidebarContent className="p-2">
-                <div className="mt-4 text-xs font-medium text-muted-foreground/80 px-2 mb-2">Recent Chats</div>
-                <SidebarList>
-                  <SidebarItem onClick={addChat} className="text-accent hover:text-white">
-                      <PlusCircle className="w-4 h-4 mr-2" /> New Chat
-                  </SidebarItem>
-                  <AnimatePresence>
-                    {chats.map(chat => (
-                        <motion.div
-                          key={chat.id}
-                          layout
-                          initial={{ opacity: 0, y: -10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, x: -20, transition: { duration: 0.2 } }}
-                        >
-                          <SidebarItem 
-                              isActive={activeChatId === chat.id}
-                              onClick={() => setActiveChatId(chat.id)}
-                              className="group"
-                          >
-                            <MessageSquare className="w-4 h-4 mr-2" />
-                            <span className="truncate flex-1">{getChatName(chat)}</span>
-                            <Trash2 
-                                className="w-4 h-4 ml-2 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity"
-                                onClick={(e) => { e.stopPropagation(); removeChat(chat.id); }}
-                            />
-                          </SidebarItem>
-                        </motion.div>
-                    ))}
-                  </AnimatePresence>
-                </SidebarList>
-            </SidebarContent>
-            <SidebarFooter>
-                <SidebarList>
-                    <SidebarItem onClick={() => setIsApiDialogOpen(true)}>
-                        <Settings className="w-4 h-4 mr-2" /> Settings
-                    </SidebarItem>
-                </SidebarList>
-            </SidebarFooter>
-        </Sidebar>
+      <div className="flex h-dvh w-dvw text-sm p-4 gap-4">
+        <LeftSidebar
+          allModels={allModels}
+          activeChat={activeChat}
+          onUpdateChat={updateChat}
+        />
         
-        <main className="flex-1 flex flex-col h-dvh relative">
+        <main className="flex-1 flex flex-col h-full relative glass-pane overflow-hidden">
           <AnimatePresence mode="wait">
             {activeChat ? (
               <motion.div
@@ -240,22 +197,31 @@ export default function App() {
                 <ChatPanel
                     instance={activeChat}
                     onUpdate={updateChat}
-                    models={[...models.openrouter, ...models.gemini, ...models.a4f, ...models.openai]}
-                    isModelsLoading={isModelsLoading}
                     apiKeys={apiKeys}
-                    onModelsNeedUpdate={fetchModelsForProvider}
                 />
               </motion.div>
             ) : (
               <div className="flex-1 flex items-center justify-center text-muted-foreground">
                 <div className="text-center">
-                  <h2 className="text-2xl font-headline">Welcome to GlassAI Studio</h2>
-                  <p>Start a new chat from the sidebar.</p>
+                  <Bot className="w-16 h-16 mx-auto text-muted-foreground/50 mb-4" />
+                  <h2 className="text-2xl font-headline">Welcome to GlassAI</h2>
+                  <p>Select a model from the left to start a new chat.</p>
                 </div>
               </div>
             )}
           </AnimatePresence>
         </main>
+        
+        <RightSidebar
+          activeChat={activeChat}
+          chats={chats}
+          activeChatId={activeChatId}
+          setActiveChatId={setActiveChatId}
+          addChat={addChat}
+          removeChat={removeChat}
+          onUpdateChat={updateChat}
+          onOpenSettings={() => setIsApiDialogOpen(true)}
+        />
       </div>
 
       <ApiKeyDialog 
@@ -266,4 +232,161 @@ export default function App() {
       />
     </>
   );
+}
+
+const LeftSidebar = ({ activeChat, onUpdateChat, allModels }: { activeChat?: ChatInstance, onUpdateChat: (id: string, updates: Partial<ChatInstance>) => void, allModels: Model[]}) => {
+  const [open, setOpen] = useState(false);
+
+  const handleSelect = (model: Model) => {
+    if (activeChat) {
+      onUpdateChat(activeChat.id, { model: model, provider: model.provider });
+    }
+    setOpen(false);
+  }
+
+  const getModelBadge = (model: Model) => {
+    if (model.provider === 'openai') {
+      return model.id.startsWith('gpt-4') ? 'PRO' : 'Free';
+    }
+    if (model.pricing?.prompt && parseFloat(model.pricing.prompt) === 0) {
+      return 'Free';
+    }
+    return model.pricing?.prompt ? 'Pro' : null;
+  }
+
+  const groupedModels = allModels.reduce((acc, model) => {
+    const provider = model.provider || 'unknown';
+    if (!acc[provider]) {
+      acc[provider] = [];
+    }
+    acc[provider].push(model);
+    return acc;
+  }, {} as Record<Provider | 'unknown', Model[]>);
+
+  return (
+    <aside className="w-64 h-full flex-col glass-pane p-2 hidden md:flex">
+      <h1 className="font-headline text-2xl font-bold text-center py-4 px-2 text-white">GlassAI</h1>
+      <div className="flex-1 overflow-y-auto pr-1">
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverTrigger asChild>
+            <Button variant="outline" className="w-full justify-between glass-pane border-primary/50 glow-on-hover">
+              <span className="truncate">{activeChat?.model?.name || "Select a Model"}</span>
+              <ChevronDown className="h-4 w-4 shrink-0" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-[300px] p-0 glass-pane" side="right" align="start">
+            <Command>
+              <CommandInput placeholder="Search models..." />
+              <CommandList>
+                <CommandEmpty>No model found.</CommandEmpty>
+                {Object.entries(groupedModels).map(([provider, models]) => (
+                  <CommandGroup key={provider} heading={provider.charAt(0).toUpperCase() + provider.slice(1)}>
+                    {models.map((model) => {
+                      const badgeText = getModelBadge(model);
+                      return (
+                        <CommandItem
+                          key={model.id}
+                          value={`${model.name} ${model.id}`}
+                          onSelect={() => handleSelect(model)}
+                          className="flex justify-between items-center"
+                        >
+                          <div className="flex items-center truncate">
+                            <Check className={cn("mr-2 h-4 w-4", activeChat?.model?.id === model.id ? "opacity-100 text-primary" : "opacity-0")} />
+                            <span className="truncate">{model.name}</span>
+                          </div>
+                          {badgeText && (
+                             <Badge variant={badgeText === 'Free' ? 'secondary' : 'outline'} className={cn('ml-2', badgeText === 'Free' && 'text-green-400 border-green-400/50')}>
+                              {badgeText}
+                            </Badge>
+                          )}
+                        </CommandItem>
+                      )
+                    })}
+                  </CommandGroup>
+                ))}
+              </CommandList>
+            </Command>
+          </PopoverContent>
+        </Popover>
+        <div className="mt-4 p-2 text-xs text-muted-foreground">Select a model to start chatting</div>
+      </div>
+      <div className="p-2 border-t border-white/5">
+        <Button variant="ghost" className="w-full justify-start" onClick={() => {
+          if (activeChat) onUpdateChat(activeChat.id, {isStreaming: !activeChat.isStreaming})
+        }}>
+          <SlidersHorizontal className="mr-2 h-4 w-4" /> Stream Response
+          {activeChat && <Switch checked={activeChat.isStreaming} className="ml-auto" />}
+        </Button>
+      </div>
+    </aside>
+  )
+}
+
+const RightSidebar = ({ activeChat, chats, activeChatId, setActiveChatId, addChat, removeChat, onUpdateChat, onOpenSettings }: any) => {
+  
+  const getChatName = (chat: ChatInstance) => {
+    if(chat.messages && chat.messages.length > 0 && chat.messages[0].content) {
+      return chat.messages[0].content.substring(0, 30) + '...';
+    }
+    return chat.name;
+  }
+  
+  return (
+    <aside className="w-64 h-full flex-col glass-pane p-2 hidden md:flex">
+      <div className="p-2 border-b border-white/5 flex justify-between items-center">
+        <h2 className="font-headline text-lg">Chat Info</h2>
+        <Button variant="ghost" size="icon" className="glow-on-hover"><Info className="h-4 w-4" /></Button>
+      </div>
+      <div className="flex-1 overflow-y-auto py-2">
+        {activeChat ? (
+          <div className="px-2 text-xs space-y-2">
+            <p><strong className="text-muted-foreground">Provider:</strong> <Badge variant="secondary">{activeChat.provider}</Badge></p>
+            <p><strong className="text-muted-foreground">Model:</strong> {activeChat.model?.name}</p>
+            <p><strong className="text-muted-foreground">Messages:</strong> {activeChat.messages.length}</p>
+          </div>
+        ) : <p className="px-2 text-xs text-muted-foreground">No active chat</p>}
+
+        <div className="mt-4 text-xs font-medium text-muted-foreground/80 px-2 mb-2">Recent Chats</div>
+        <ul className="space-y-1">
+          <li>
+            <Button variant="ghost" onClick={addChat} className="w-full justify-start text-accent hover:text-white glow-accent-hover">
+              <PlusCircle className="w-4 h-4 mr-2" /> New Chat
+            </Button>
+          </li>
+          <AnimatePresence>
+            {chats.map((chat: ChatInstance) => (
+                <motion.li
+                  key={chat.id}
+                  layout
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, x: 20, transition: { duration: 0.2 } }}
+                >
+                  <button
+                    className={cn(
+                      "w-full text-left flex items-center text-sm p-2 mx-2 rounded-md cursor-pointer transition-colors text-muted-foreground hover:text-white hover:bg-white/10 group",
+                      activeChatId === chat.id && "bg-white/10 text-white"
+                    )}
+                    onClick={() => setActiveChatId(chat.id)}
+                  >
+                    <MessageSquare className="w-4 h-4 mr-2" />
+                    <span className="truncate flex-1">{getChatName(chat)}</span>
+                    <Trash2 
+                      className="w-4 h-4 ml-2 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity hover:text-destructive"
+                      onClick={(e) => { e.stopPropagation(); removeChat(chat.id); }}
+                    />
+                  </button>
+                </motion.li>
+            ))}
+          </AnimatePresence>
+        </ul>
+      </div>
+
+      <div className="p-2 border-t border-white/5">
+        <Button variant="ghost" onClick={onOpenSettings} className="w-full justify-start glow-on-hover">
+          <Settings className="w-4 h-4 mr-2" /> Settings
+        </Button>
+      </div>
+    </aside>
+  )
 }

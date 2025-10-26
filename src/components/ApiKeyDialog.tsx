@@ -36,7 +36,7 @@ function ApiKeyInput({ provider, providerName, initialKey = '' }: ApiKeyInputPro
   return (
     <div className="grid grid-cols-1 gap-2">
       <Label htmlFor={`${provider}-api-key`} className="text-sm font-medium flex items-center">
-        <KeyRound className="w-4 h-4 mr-2 text-accent" />
+        <KeyRound className="w-4 h-4 mr-2 text-primary" />
         {providerName} API Key
       </Label>
       <div className="relative">
@@ -45,7 +45,7 @@ function ApiKeyInput({ provider, providerName, initialKey = '' }: ApiKeyInputPro
           type={showKey ? 'text' : 'password'}
           value={key}
           onChange={(e) => setKey(e.target.value)}
-          className="col-span-3 glass-input pr-10"
+          className="col-span-3 bg-white/5 backdrop-blur-md border border-white/10 placeholder:text-muted-foreground/60 pr-10"
           placeholder={`Enter your ${providerName} key...`}
           onKeyDown={(e) => e.key === 'Enter' && handleSave()}
         />
@@ -59,7 +59,7 @@ function ApiKeyInput({ provider, providerName, initialKey = '' }: ApiKeyInputPro
       </div>
       <div className="flex justify-end gap-2 mt-2">
         <Button onClick={handleClear} variant="ghost" size="sm">Clear</Button>
-        <Button onClick={handleSave} variant="secondary" size="sm">Save</Button>
+        <Button onClick={handleSave} variant="secondary" size="sm" className="glow-on-hover">Save</Button>
       </div>
     </div>
   );
@@ -80,7 +80,7 @@ export function ApiKeyDialog({ open, apiKeys, onApiKeySave, onClose }: { open: b
   
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="sm:max-w-md glass-card border-white/20">
+      <DialogContent className="sm:max-w-md glass-pane border-white/5">
         <DialogHeader>
           <DialogTitle className="font-headline text-primary">API Key Settings</DialogTitle>
           <DialogDescription>
@@ -112,7 +112,7 @@ export function ApiKeyDialog({ open, apiKeys, onApiKeySave, onClose }: { open: b
           </div>
         </DialogContext.Provider>
         <DialogFooter>
-          <Button onClick={onClose} variant="outline">Close</Button>
+          <Button onClick={onClose} variant="outline" className="glow-on-hover">Close</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

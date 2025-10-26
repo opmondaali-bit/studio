@@ -4,70 +4,48 @@
 
 @layer base {
   :root {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
-
-    --card: 240 10% 3.9%;
-    --card-foreground: 0 0% 98%;
-
-    --popover: 240 10% 3.9%;
-    --popover-foreground: 0 0% 98%;
-
-    --primary: 210 40% 98%;
-    --primary-foreground: 210 40% 9.8%;
-
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 0 0% 98%;
-
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
-
-    --accent: 240 4.8% 95.9%;
-    --accent-foreground: 240 5.9% 10%;
-
+    --background: 224 71.4% 4.1%;
+    --foreground: 210 20% 98%;
+    --card: 224 71.4% 4.1%;
+    --card-foreground: 210 20% 98%;
+    --popover: 224 71.4% 4.1%;
+    --popover-foreground: 210 20% 98%;
+    --primary: 188 83.3% 47.3%;
+    --primary-foreground: 210 20% 98%;
+    --secondary: 215 27.9% 16.9%;
+    --secondary-foreground: 210 20% 98%;
+    --muted: 215 27.9% 16.9%;
+    --muted-foreground: 217.2 32.6% 74.5%;
+    --accent: 270 95% 65%;
+    --accent-foreground: 210 20% 98%;
     --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 240 4.9% 83.9%;
-
-    --radius: 0.5rem;
+    --destructive-foreground: 210 20% 98%;
+    --border: 215 27.9% 16.9%;
+    --input: 215 27.9% 16.9%;
+    --ring: 188 83.3% 47.3%;
+    --radius: 0.75rem;
   }
 
   .dark {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
-
-    --card: 240 10% 3.9%;
-    --card-foreground: 0 0% 98%;
-
-    --popover: 240 10% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    
-    /* Silver/White for primary actions */
-    --primary: 0 0% 90%;
-    --primary-foreground: 240 5.9% 10%;
-
-    /* Darker grey for secondary elements */
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 0 0% 98%;
-
-    /* Muted grey for text */
-    --muted: 240 3.7% 20%;
-    --muted-foreground: 240 5% 64.9%;
-
-    /* Neon blue/violet for accents */
-    --accent: 260 80% 60%;
-    --accent-foreground: 0 0% 100%;
-
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    
-    /* Slightly lighter border for glassy effect */
-    --border: 240 3.7% 20%;
-    --input: 240 3.7% 18%;
-    --ring: 260 80% 70%;
+    --background: 224 71.4% 4.1%; /* Deep Navy Blue */
+    --foreground: 210 20% 98%; /* White/Light Grey */
+    --card: 224 71.4% 4.1%;
+    --card-foreground: 210 20% 98%;
+    --popover: 224 71.4% 4.1%;
+    --popover-foreground: 210 20% 98%;
+    --primary: 188 83.3% 47.3%; /* Bright Cyan */
+    --primary-foreground: 224 71.4% 4.1%;
+    --secondary: 220 40% 12%; /* Darker Navy */
+    --secondary-foreground: 210 20% 98%;
+    --muted: 220 40% 8%;
+    --muted-foreground: 217.2 32.6% 54.5%;
+    --accent: 270 95% 65%; /* Neon Purple */
+    --accent-foreground: 210 20% 98%;
+    --destructive: 0 72.2% 50.6%;
+    --destructive-foreground: 210 20% 98%;
+    --border: 215 20% 25%; /* Lighter border for contrast */
+    --input: 220 40% 10%;
+    --ring: 188 83.3% 47.3%;
   }
 }
 
@@ -82,26 +60,34 @@
 
 @layer utilities {
   .animated-background {
-    @apply fixed inset-0 -z-10 h-full w-full;
-    background-color: #0a0a0a;
-    opacity: 1;
-    background-image: radial-gradient(hsl(var(--accent) / 0.15) 1px, transparent 1px),
-                      radial-gradient(hsl(var(--accent) / 0.1) 1px, #0a0a0a 1px);
-    background-size: 40px 40px, 40px 40px;
-    background-position: 0 0, 20px 20px;
-    animation: background-pan 30s linear infinite;
+    @apply fixed inset-0 -z-20 h-full w-full;
+    background-color: hsl(var(--background));
   }
 
-  @keyframes background-pan {
-    0% { background-position: 0 0, 20px 20px; }
-    100% { background-position: 40px 40px, 60px 60px; }
-  }
-
-  .glass-card {
-    @apply bg-background/50 backdrop-blur-lg border border-white/10 rounded-lg shadow-2xl shadow-black/20;
+  .aurora {
+    @apply fixed top-0 left-0 w-full h-full -z-10 opacity-30 mix-blend-color-dodge;
   }
   
-  .glass-input {
-    @apply bg-white/5 backdrop-blur-md border border-white/10 placeholder:text-muted-foreground/60;
+  .aurora > div {
+    @apply absolute rounded-full;
+    filter: blur(100px);
+  }
+
+  .glass-pane {
+    @apply bg-secondary/30 backdrop-blur-xl border border-white/5 rounded-lg;
+  }
+
+  .glow-on-hover {
+    @apply transition-all duration-300;
+  }
+
+  .glow-on-hover:hover {
+    box-shadow: 0 0 15px hsl(var(--primary) / 0.5), 0 0 5px hsl(var(--primary) / 0.7);
+    border-color: hsl(var(--primary) / 0.5);
+  }
+  
+  .glow-accent-hover:hover {
+    box-shadow: 0 0 15px hsl(var(--accent) / 0.5), 0 0 5px hsl(var(--accent) / 0.7);
+    border-color: hsl(var(--accent) / 0.5);
   }
 }
