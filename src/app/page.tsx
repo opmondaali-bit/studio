@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -6,49 +7,84 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import type { Model } from "@/lib/types";
-import { Bot, BrainCircuit } from "lucide-react";
+import type { Model, ChatInstance, Provider } from "@/lib/types";
+import { Bot, BrainCircuit, PlusCircle, Trash2 } from "lucide-react";
 import ChatPanel from '@/components/ChatPanel';
 import { Toaster } from "@/components/ui/toaster";
+import PreviewPanel from '@/components/PreviewPanel';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
-type Provider = 'openrouter' | 'gemini';
 
 export default function ChatPage() {
   const [apiKeys, setApiKeys] = useState<{ openrouter?: string; gemini?: string }>({});
   const [isApiDialogOpen, setIsApiDialogOpen] = useState(false);
-  const [currentProvider, setCurrentProvider] = useState<Provider | null>(null);
+  const [providerForApiKey, setProviderForApiKey] = useState<Provider | null>(null);
 
   const [models, setModels] = useState<Model[]>([]);
   const [isModelsLoading, setIsModelsLoading] = useState(false);
+  
+  const [chats, setChats] = useState<ChatInstance[]>([]);
+  const [activePreview, setActivePreview] = useState<{chatId: string; content: string} | null>(null);
 
   const { toast } = useToast();
 
   useEffect(() => {
+    // Load API keys from localStorage
     const openrouterKey = localStorage.getItem('openrouter_api_key');
     const geminiKey = localStorage.getItem('gemini_api_key');
     const keys: { openrouter?: string; gemini?: string } = {};
     if (openrouterKey) keys.openrouter = openrouterKey;
     if (geminiKey) keys.gemini = geminiKey;
     setApiKeys(keys);
+
+    // Load chat instances from localStorage
+    const savedChats = localStorage.getItem('chat_instances');
+    if (savedChats) {
+      try {
+        const parsedChats = JSON.parse(savedChats);
+        if (Array.isArray(parsedChats) && parsedChats.length > 0) {
+          setChats(parsedChats);
+        } else {
+          addChat(); // Add one default chat if storage is empty/invalid
+        }
+      } catch {
+        addChat();
+      }
+    } else {
+      addChat(); // Add first chat if nothing is saved
+    }
   }, []);
 
-  const handleProviderSelect = (provider: Provider) => {
-    if (!apiKeys[provider]) {
-      setCurrentProvider(provider);
-      setIsApiDialogOpen(true);
+  useEffect(() => {
+    // Save chats to localStorage whenever they change
+    if (chats.length > 0) {
+      localStorage.setItem('chat_instances', JSON.stringify(chats));
     } else {
-      fetchModels(provider, apiKeys[provider]!);
+      localStorage.removeItem('chat_instances');
     }
-  };
+  }, [chats]);
+  
+  const fetchModelsForProvider = (provider: Provider) => {
+    const apiKey = apiKeys[provider];
+     if (!apiKey) {
+      setProviderForApiKey(provider);
+      setIsApiDialogOpen(true);
+      return;
+    }
+    
+    // Avoid refetching if models for this provider are already loaded
+    // A simple check to see if some models with the provider name in ID exist
+    if (models.some(m => m.id.includes(provider) || (provider === 'gemini' && m.id.includes('google')))) return;
 
-  const fetchModels = (provider: Provider, apiKey: string) => {
     setIsModelsLoading(true);
     fetch(`/api/models?provider=${provider}`, {
       headers: { 'Authorization': `Bearer ${apiKey}` }
     })
     .then(res => {
       if (!res.ok) {
-        throw new Error(`Failed to fetch ${provider} models. Please check your API key.`);
+        return res.json().then(err => {
+          throw new Error(`Failed to fetch ${provider} models: ${err.details || 'Check API key'}`);
+        });
       }
       return res.json();
     })
@@ -57,77 +93,122 @@ export default function ChatPage() {
       if (provider === 'openrouter') {
         fetchedModels = Array.from(new Map(data.data.map((model: any) => [model.id, model])).values()) as Model[];
       } else if (provider === 'gemini') {
-        // The gemini route returns a different structure
         fetchedModels = data.models.map((model: any) => ({
-          id: model.name.replace('models/', ''), // a bit of cleaning
+          id: model.name.replace('models/', ''),
           name: model.displayName,
-        }));
+          provider: 'gemini'
+        })).filter((m: Model) => m.id.includes('generateContent'));
       }
-      setModels(fetchedModels);
+      
+      // Merge with existing models, preventing duplicates
+      setModels(prevModels => {
+        const modelMap = new Map(prevModels.map(m => [m.id, m]));
+        fetchedModels.forEach(m => modelMap.set(m.id, m));
+        return Array.from(modelMap.values());
+      });
     })
     .catch(error => {
       toast({
         variant: 'destructive',
-        title: 'Error',
+        title: 'Error Fetching Models',
         description: error.message,
       });
-      setCurrentProvider(provider);
+      setProviderForApiKey(provider);
       setIsApiDialogOpen(true);
     })
     .finally(() => setIsModelsLoading(false));
   };
   
   const handleApiKeySave = (newApiKey: string) => {
-    if (currentProvider && newApiKey.trim()) {
+    if (providerForApiKey && newApiKey.trim()) {
       const trimmedKey = newApiKey.trim();
-      const newKeys = { ...apiKeys, [currentProvider]: trimmedKey };
+      const newKeys = { ...apiKeys, [providerForApiKey]: trimmedKey };
       setApiKeys(newKeys);
-      localStorage.setItem(`${currentProvider}_api_key`, trimmedKey);
+      localStorage.setItem(`${providerForApiKey}_api_key`, trimmedKey);
       setIsApiDialogOpen(false);
-      fetchModels(currentProvider, trimmedKey);
-      setCurrentProvider(null);
+      fetchModelsForProvider(providerForApiKey); // Fetch models right after saving the key
+      setProviderForApiKey(null);
     }
   };
 
+  const addChat = () => {
+    setChats(prev => [...prev, { id: `chat_${Date.now()}` }]);
+  };
+
+  const removeChat = (id: string) => {
+    setChats(prev => prev.filter(chat => chat.id !== id));
+    if(activePreview?.chatId === id) {
+      setActivePreview(null);
+    }
+  };
+
+  const removeAllChats = () => {
+    setChats([]);
+    setActivePreview(null);
+  };
+
+  const updateChat = (id: string, updates: Partial<ChatInstance>) => {
+    setChats(prev => prev.map(chat => chat.id === id ? { ...chat, ...updates } : chat));
+  };
+
+  const handleShowPreview = (chatId: string, content: string) => {
+    setActivePreview({chatId, content});
+  };
 
   return (
     <>
       <main className="h-dvh flex flex-col p-2 md:p-4 gap-4">
-        <header className="flex items-center justify-between p-2 rounded-lg bg-card/30 backdrop-blur-sm border">
+        <header className="flex-shrink-0 flex items-center justify-between p-2 rounded-lg bg-card/30 backdrop-blur-sm border">
           <div className="flex items-center gap-2">
             <BrainCircuit className="w-8 h-8 text-accent"/>
-            <h1 className="text-xl font-headline font-bold text-primary">Multi-Model Chat</h1>
+            <h1 className="text-xl font-headline font-bold text-primary">Multi-Chat Wave</h1>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={() => handleProviderSelect('openrouter')}>
-                <Bot className="mr-2"/> OpenRouter Models
+            <Button variant="outline" onClick={() => fetchModelsForProvider('openrouter')}>
+                <Bot className="mr-2"/> OpenRouter
             </Button>
-            <Button variant="outline" onClick={() => handleProviderSelect('gemini')}>
-                <Bot className="mr-2"/> Google Gemini Models
+            <Button variant="outline" onClick={() => fetchModelsForProvider('gemini')}>
+                <Bot className="mr-2"/> Google Gemini
             </Button>
+            <Button variant="ghost" size="icon" onClick={addChat}><PlusCircle/></Button>
+            <Button variant="ghost" size="icon" onClick={removeAllChats} disabled={chats.length === 0}><Trash2/></Button>
           </div>
         </header>
 
-        <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 overflow-hidden">
-          <ChatPanel 
-            panelId="left"
-            models={models}
-            isModelsLoading={isModelsLoading}
-            apiKeys={apiKeys}
-          />
-          <ChatPanel 
-            panelId="right"
-            models={models}
-            isModelsLoading={isModelsLoading}
-            apiKeys={apiKeys}
-          />
+        <div className="flex-1 flex gap-4 overflow-hidden">
+            <ScrollArea className="flex-1 whitespace-nowrap">
+                <div className="flex h-full gap-4 pb-4">
+                    {chats.map((chat) => (
+                        <ChatPanel 
+                            key={chat.id}
+                            instance={chat}
+                            onUpdate={updateChat}
+                            onRemove={removeChat}
+                            onShowPreview={handleShowPreview}
+                            models={models}
+                            isModelsLoading={isModelsLoading}
+                            apiKeys={apiKeys}
+                            className="w-[450px] flex-shrink-0"
+                        />
+                    ))}
+                </div>
+                <ScrollBar orientation="horizontal" />
+            </ScrollArea>
+           
+           {activePreview && (
+             <PreviewPanel 
+                htmlContent={activePreview.content}
+                onClose={() => setActivePreview(null)}
+                className="w-1/2 lg:w-2/5 flex-shrink-0"
+             />
+           )}
         </div>
       </main>
 
       <ApiKeyDialog 
         open={isApiDialogOpen} 
         onSave={handleApiKeySave}
-        providerName={currentProvider === 'openrouter' ? 'OpenRouter.ai' : 'Google Gemini'}
+        providerName={providerForApiKey === 'openrouter' ? 'OpenRouter.ai' : 'Google Gemini'}
         onClose={() => setIsApiDialogOpen(false)}
       />
       <Toaster />
@@ -149,7 +230,7 @@ function ApiKeyDialog({ open, onSave, providerName, onClose }: { open: boolean, 
         <DialogHeader>
           <DialogTitle className="font-headline">Enter your {providerName} API Key</DialogTitle>
           <DialogDescription>
-            Your key is saved in your browser's local storage and not shared with anyone else.
+            Your key is saved in your browser's local storage and used via a secure backend proxy.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-4">
@@ -168,7 +249,7 @@ function ApiKeyDialog({ open, onSave, providerName, onClose }: { open: boolean, 
           </div>
         </div>
         <DialogFooter>
-          <Button onClick={handleSave}>Save</Button>
+          <Button onClick={handleSave}>Save & Fetch Models</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
