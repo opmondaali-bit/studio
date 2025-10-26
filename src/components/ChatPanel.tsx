@@ -4,7 +4,7 @@
 import { useState, useEffect, useRef, ChangeEvent, FormEvent, useMemo } from 'react';
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
@@ -12,8 +12,8 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
-import type { Message, Model, Provider, ChatInstance } from "@/lib/types";
-import { Bot, Code, Loader2, Search, Send, Sparkles, X, User } from "lucide-react";
+import type { Message, Model, Provider, ChatInstance, PreviewContent } from "@/lib/types";
+import { Bot, Code, Download, Image as ImageIcon, Loader2, Search, Send, Sparkles, X, User } from "lucide-react";
 import { cn } from '@/lib/utils';
 import { Label } from './ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
@@ -22,22 +22,50 @@ interface ChatPanelProps {
   instance: ChatInstance;
   onUpdate: (id: string, updates: Partial<ChatInstance>) => void;
   onRemove: (id: string) => void;
-  onShowPreview: (chatId: string, content: string) => void;
+  onShowPreview: (chatId: string, content: PreviewContent) => void;
   models: Model[];
   isModelsLoading: boolean;
   apiKeys: { openrouter?: string; gemini?: string };
   className?: string;
 }
 
-const extractCode = (text: string): string | null => {
+const getPreviewContent = (text: string): PreviewContent | null => {
     const htmlMatch = text.match(/```html\n([\s\S]*?)```/);
-    if (htmlMatch) return htmlMatch[1];
+    if (htmlMatch) return { type: 'html', content: htmlMatch[1] };
     
     const plainHtmlMatch = text.match(/^(<!DOCTYPE html>|<html>)/i);
-    if(plainHtmlMatch) return text;
+    if(plainHtmlMatch) return { type: 'html', content: text };
+
+    const imageMatch = text.match(/(https?:\/\/[^\s]+(\.png|\.jpg|\.jpeg|\.gif|\.webp)[^\s]*)/);
+    if (imageMatch) return { type: 'image', content: imageMatch[0] };
+    
+    const dataUrlMatch = text.match(/data:image\/[a-zA-Z]+;base64,[^\s`]+/);
+    if(dataUrlMatch) return { type: 'image', content: dataUrlMatch[0] };
 
     return null;
 }
+
+const downloadFile = (content: string, fileName: string, mimeType: string) => {
+    const isDataUrl = content.startsWith('data:');
+    if (isDataUrl) {
+      const link = document.createElement('a');
+      link.href = content;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } else {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+};
 
 export default function ChatPanel({
   instance,
@@ -159,6 +187,22 @@ export default function ChatPanel({
     }
   };
 
+  const handleDownload = (messageContent: string) => {
+    const preview = getPreviewContent(messageContent);
+    if (preview) {
+        if (preview.type === 'html') {
+            downloadFile(preview.content, 'creative-sandbox.html', 'text/html');
+        } else if (preview.type === 'image') {
+            // For images, the content is the URL itself (data or http)
+            const fileName = `creative-sandbox-image.${preview.content.includes('jpeg') ? 'jpg' : 'png'}`;
+            downloadFile(preview.content, fileName, 'image/png'); // MIME type will be ignored for data URLs
+        }
+    } else {
+        downloadFile(messageContent, 'creative-sandbox.txt', 'text/plain');
+    }
+  };
+
+
   return (
     <TooltipProvider>
       <Card className={cn("flex flex-col bg-card/50 backdrop-blur-lg overflow-hidden", className)}>
@@ -223,7 +267,7 @@ export default function ChatPanel({
           <ScrollArea className="flex-1 pr-4 -mr-4">
             <div className="space-y-4">
               {messages.map((message, index) => {
-                const codeContent = message.role === 'assistant' ? extractCode(message.content) : null;
+                const previewContent = message.role === 'assistant' ? getPreviewContent(message.content) : null;
                 return (
                     <div key={index}>
                         <div className={cn("flex items-start gap-3", message.role === 'user' && "justify-end")}>
@@ -236,12 +280,20 @@ export default function ChatPanel({
                             </div>
                             {message.role === 'user' && <Avatar className="w-8 h-8"><AvatarFallback><User className="w-5 h-5"/></AvatarFallback></Avatar>}
                         </div>
-                        {codeContent && (
+                         {message.role === 'assistant' && (
                             <div className={cn("flex items-start gap-3 mt-2", message.role === 'user' && "justify-end")}>
                                 {message.role === 'assistant' && <div className="w-8 h-8" />}
-                                <Button variant="outline" size="sm" onClick={() => onShowPreview(id, codeContent)}>
-                                    <Code className="mr-2 h-4 w-4" /> Show Preview
-                                </Button>
+                                <div className="flex gap-2">
+                                    {previewContent && (
+                                        <Button variant="outline" size="sm" onClick={() => onShowPreview(id, previewContent)}>
+                                            {previewContent.type === 'html' ? <Code className="mr-2 h-4 w-4" /> : <ImageIcon className="mr-2 h-4 w-4" />}
+                                            Show Preview
+                                        </Button>
+                                    )}
+                                    <Button variant="outline" size="sm" onClick={() => handleDownload(message.content)}>
+                                        <Download className="mr-2 h-4 w-4" /> Download
+                                    </Button>
+                                </div>
                             </div>
                         )}
                     </div>

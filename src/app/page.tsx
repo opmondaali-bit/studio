@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import type { Model, ChatInstance, Provider } from "@/lib/types";
+import type { Model, ChatInstance, Provider, PreviewContent } from "@/lib/types";
 import { Bot, BrainCircuit, PlusCircle, Trash2 } from "lucide-react";
 import ChatPanel from '@/components/ChatPanel';
 import { Toaster } from "@/components/ui/toaster";
@@ -24,7 +24,7 @@ export default function ChatPage() {
   const [isModelsLoading, setIsModelsLoading] = useState(false);
   
   const [chats, setChats] = useState<ChatInstance[]>([]);
-  const [activePreview, setActivePreview] = useState<{chatId: string; content: string} | null>(null);
+  const [activePreview, setActivePreview] = useState<{chatId: string; content: PreviewContent} | null>(null);
 
   const { toast } = useToast();
 
@@ -151,7 +151,7 @@ export default function ChatPage() {
     setChats(prev => prev.map(chat => chat.id === id ? { ...chat, ...updates } : chat));
   };
 
-  const handleShowPreview = (chatId: string, content: string) => {
+  const handleShowPreview = (chatId: string, content: PreviewContent) => {
     setActivePreview({chatId, content});
   };
 
@@ -197,7 +197,7 @@ export default function ChatPage() {
            
            {activePreview && (
              <PreviewPanel 
-                htmlContent={activePreview.content}
+                content={activePreview.content}
                 onClose={() => setActivePreview(null)}
                 className="w-1/2 lg:w-2/5 flex-shrink-0"
              />

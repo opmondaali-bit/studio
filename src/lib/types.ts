@@ -19,3 +19,8 @@ export interface ChatInstance {
     messages?: Message[];
     isStreaming?: boolean;
 }
+
+export interface PreviewContent {
+    type: 'html' | 'image';
+    content: string;
+}
