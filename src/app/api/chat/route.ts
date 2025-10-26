@@ -1,24 +1,75 @@
 
 import { NextRequest, NextResponse } from 'next/server';
+import type { MessagePart } from '@/lib/types';
 
 export const runtime = 'edge';
 
-const transformMessagesToGemini = (messages: any[]) => {
-    // Gemini requires alternating user/model roles. Filter out any consecutive messages from the same role.
-    const geminiMessages: any[] = [];
-    let lastRole: string | null = null;
-    messages.forEach(msg => {
-        const currentRole = msg.role === 'assistant' ? 'model' : 'user';
-        if (currentRole !== lastRole) {
-            geminiMessages.push({
-                role: currentRole,
-                parts: [{ text: msg.content }]
+// Converts our MessagePart[] to Gemini's content format
+const transformToGemini = (messages: {role: 'user' | 'assistant', content: MessagePart[]}[]) => {
+  const geminiMessages: any[] = [];
+  let lastRole: string | null = null;
+  
+  messages.forEach(msg => {
+    const currentRole = msg.role === 'assistant' ? 'model' : 'user';
+
+    // Gemini requires alternating user/model roles. If the role is the same as the last,
+    // merge the content. This is a simplification and might not be perfect for all cases.
+    if (currentRole === lastRole && geminiMessages.length > 0) {
+       const lastMessage = geminiMessages[geminiMessages.length - 1];
+       msg.content.forEach(part => {
+          if (part.type === 'text') {
+            const existingTextPart = lastMessage.parts.find((p: any) => 'text' in p);
+            if (existingTextPart) {
+              existingTextPart.text += `\n${part.text}`;
+            } else {
+              lastMessage.parts.push({ text: part.text });
+            }
+          } else if (part.type === 'image') {
+            lastMessage.parts.push({
+              inline_data: { mime_type: part.source.mediaType, data: part.source.data }
             });
+          }
+       });
+    } else {
+        const parts = msg.content.map(part => {
+            if (part.type === 'text') {
+                return { text: part.text };
+            }
+            if (part.type === 'image') {
+                return {
+                    inline_data: {
+                        mime_type: part.source.mediaType,
+                        data: part.source.data,
+                    },
+                };
+            }
+            return null;
+        }).filter(Boolean);
+
+        if (parts.length > 0) {
+            geminiMessages.push({ role: currentRole, parts });
             lastRole = currentRole;
         }
-    });
-    return geminiMessages;
+    }
+  });
+  return geminiMessages;
 };
+
+// Converts our MessagePart[] to the standard OpenAI/OpenRouter format
+const transformToStandard = (messages: {role: 'user' | 'assistant', content: MessagePart[]}[]) => {
+  return messages.map(msg => {
+    // Standard API only supports a single string content for now.
+    // We'll concatenate text parts and ignore images for non-vision models.
+    const content = msg.content
+      .filter(part => part.type === 'text')
+      .map(part => (part as { type: 'text', text: string }).text)
+      .join('\n');
+    return {
+      role: msg.role,
+      content: content,
+    };
+  }).filter(msg => msg.content); // filter out messages that became empty (e.g. image-only messages)
+}
 
 const streamGeminiResponse = () => {
   return new TransformStream({
@@ -104,7 +155,7 @@ export async function POST(req: NextRequest) {
         const geminiResponse = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contents: transformMessagesToGemini(messages) }),
+            body: JSON.stringify({ contents: transformToGemini(messages) }),
         });
 
         if (!geminiResponse.ok) {
@@ -122,13 +173,17 @@ export async function POST(req: NextRequest) {
             return new Response(JSON.stringify(formattedResponse), { headers: { 'Content-Type': 'application/json' } });
         }
     } else { // Handle OpenRouter, OpenAI, and A4F
+        // These providers generally don't support multimodal inputs in the standard chat completions API
+        // So we transform the message format to be string-based.
+        const standardMessages = transformToStandard(messages);
+
         const response = await fetch(apiUrl!, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
               'Authorization': `Bearer ${apiKey}`,
             },
-            body: JSON.stringify({ model, messages, stream }),
+            body: JSON.stringify({ model, messages: standardMessages, stream }),
         });
           
         if (!response.ok) {
@@ -152,7 +207,9 @@ export async function POST(req: NextRequest) {
                   buffer = lines.pop() || '';
     
                   for (const line of lines) {
-                    streamGenericSSE(controller, line);
+                    if (line.trim().startsWith('data:')) {
+                       streamGenericSSE(controller, line);
+                    }
                   }
                 }
                 controller.close();

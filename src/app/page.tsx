@@ -5,7 +5,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useToast } from "@/hooks/use-toast";
 import type { Model, ChatInstance, Provider } from "@/lib/types";
-import { PlusCircle, MessageSquare, Settings, Trash2, Bot, Info, SlidersHorizontal, Check, ChevronDown, Rocket } from "lucide-react";
+import { PlusCircle, MessageSquare, Settings, Trash2, Bot, Info, SlidersHorizontal, Check, ChevronDown, Rocket, Menu } from "lucide-react";
 import ChatPanel from '@/components/ChatPanel';
 import { ApiKeyDialog } from '@/components/ApiKeyDialog';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 
 export default function App() {
   const [apiKeys, setApiKeys] = useState<{ openrouter?: string; gemini?: string; a4f?: string; openai?: string; }>({});
@@ -173,8 +174,6 @@ export default function App() {
   };
   
   const activeChat = chats.find(chat => chat.id === activeChatId);
-  const allModels = [...models.openrouter, ...models.gemini, ...models.a4f, ...models.openai];
-
   const availableProviders = Object.keys(models).filter(p => models[p as Provider].length > 0) as Provider[];
 
   return (
@@ -184,10 +183,18 @@ export default function App() {
           availableProviders={availableProviders}
           models={models}
           activeChat={activeChat}
-          onUpdateChat={updateChat}
+          updateChat={updateChat}
         />
         
         <main className="flex-1 flex flex-col h-full relative glass-pane overflow-hidden">
+         <MobileHeader>
+            <LeftSidebarSheet
+              availableProviders={availableProviders}
+              models={models}
+              activeChat={activeChat}
+              updateChat={updateChat}
+            />
+          </MobileHeader>
           <AnimatePresence mode="wait">
             {activeChat ? (
               <motion.div
@@ -213,7 +220,7 @@ export default function App() {
                     transition={{ delay: 0.5, duration: 0.5}}
                   >
                   <Rocket className="w-24 h-24 mx-auto text-muted-foreground/50 mb-4 animate-[pulse_4s_ease-in-out_infinite]" />
-                  <h2 className="text-3xl font-headline">Welcome to GlassAI</h2>
+                  <h2 className="text-3xl font-headline">Welcome to ChatWave</h2>
                   <p className="text-lg">Select a provider and model to begin your journey.</p>
                 </motion.div>
               </div>
@@ -243,7 +250,45 @@ export default function App() {
   );
 }
 
-const LeftSidebar = ({ activeChat, onUpdateChat, models, availableProviders }: { activeChat?: ChatInstance, onUpdateChat: (id: string, updates: Partial<ChatInstance>) => void, models: Record<Provider, Model[]>, availableProviders: Provider[] }) => {
+const LeftSidebar = ({ activeChat, updateChat, models, availableProviders }: { activeChat?: ChatInstance, updateChat: (id: string, updates: Partial<ChatInstance>) => void, models: Record<Provider, Model[]>, availableProviders: Provider[] }) => {
+  return (
+    <motion.aside 
+        className="w-64 h-full flex-col glass-pane p-2 hidden md:flex"
+        initial={{ opacity: 0, x: -50 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.5, ease: 'easeOut' }}
+    >
+      <SidebarContent 
+        activeChat={activeChat} 
+        updateChat={updateChat} 
+        models={models} 
+        availableProviders={availableProviders}
+      />
+    </motion.aside>
+  )
+}
+
+const LeftSidebarSheet = ({ activeChat, updateChat, models, availableProviders }: { activeChat?: ChatInstance, updateChat: (id: string, updates: Partial<ChatInstance>) => void, models: Record<Provider, Model[]>, availableProviders: Provider[] }) => {
+  return (
+    <Sheet>
+      <SheetTrigger asChild>
+        <Button variant="ghost" size="icon" className="md:hidden">
+          <Menu className="h-6 w-6" />
+        </Button>
+      </SheetTrigger>
+      <SheetContent side="left" className="glass-pane p-2 w-72">
+        <SidebarContent 
+          activeChat={activeChat} 
+          updateChat={updateChat} 
+          models={models} 
+          availableProviders={availableProviders}
+        />
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+const SidebarContent = ({ activeChat, updateChat, models, availableProviders }: { activeChat?: ChatInstance, updateChat: (id: string, updates: Partial<ChatInstance>) => void, models: Record<Provider, Model[]>, availableProviders: Provider[] }) => {
   const [open, setOpen] = useState(false);
   const [selectedProvider, setSelectedProvider] = useState<Provider>('gemini');
 
@@ -255,7 +300,7 @@ const LeftSidebar = ({ activeChat, onUpdateChat, models, availableProviders }: {
 
   const handleSelect = (model: Model) => {
     if (activeChat) {
-      onUpdateChat(activeChat.id, { model: model, provider: model.provider });
+      updateChat(activeChat.id, { model: model, provider: model.provider });
     }
     setOpen(false);
   }
@@ -280,14 +325,9 @@ const LeftSidebar = ({ activeChat, onUpdateChat, models, availableProviders }: {
   const currentModels = models[selectedProvider] || [];
 
   return (
-    <motion.aside 
-        className="w-64 h-full flex-col glass-pane p-2 hidden md:flex"
-        initial={{ opacity: 0, x: -50 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.5, ease: 'easeOut' }}
-    >
+    <>
       <h1 className="font-headline text-3xl font-bold text-center py-4 px-2 text-white flex items-center justify-center gap-2">
-        <Rocket className="text-primary" /> GlassAI
+        <Rocket className="text-primary animate-[pulse_4s_ease-in-out_infinite]" /> ChatWave
       </h1>
       <div className="flex-1 overflow-y-auto pr-1">
         
@@ -356,7 +396,7 @@ const LeftSidebar = ({ activeChat, onUpdateChat, models, availableProviders }: {
         <div
           role="button"
           onClick={() => {
-            if (activeChat) onUpdateChat(activeChat.id, { isStreaming: !activeChat.isStreaming });
+            if (activeChat) updateChat(activeChat.id, { isStreaming: !activeChat.isStreaming });
           }}
           className="flex items-center w-full justify-start p-2 rounded-md transition-colors text-sm font-medium hover:bg-accent hover:text-accent-foreground cursor-pointer"
         >
@@ -364,15 +404,23 @@ const LeftSidebar = ({ activeChat, onUpdateChat, models, availableProviders }: {
           {activeChat && <Switch checked={activeChat.isStreaming} className="ml-auto pointer-events-none" />}
         </div>
       </div>
-    </motion.aside>
+    </>
   )
 }
 
 const RightSidebar = ({ activeChat, chats, activeChatId, setActiveChatId, addChat, removeChat, updateChat, onOpenSettings }: any) => {
   
   const getChatName = (chat: ChatInstance) => {
-    if(chat.messages && chat.messages.length > 0 && chat.messages[0].content) {
-      return chat.messages[0].content.substring(0, 30) + '...';
+    const firstMessage = chat.messages.find(m => m.role === 'user');
+    if (firstMessage) {
+        if (typeof firstMessage.content === 'string') {
+            return firstMessage.content.substring(0, 30) + '...';
+        } else {
+            const textPart = firstMessage.content.find(p => p.type === 'text');
+            if (textPart) {
+                return (textPart as { text: string }).text.substring(0, 30) + '...';
+            }
+        }
     }
     return chat.name;
   }
@@ -439,5 +487,16 @@ const RightSidebar = ({ activeChat, chats, activeChatId, setActiveChatId, addCha
         </Button>
       </div>
     </motion.aside>
+  )
+}
+
+const MobileHeader = ({ children }: { children: React.ReactNode }) => {
+  return (
+    <div className="md:hidden flex items-center justify-between p-2 border-b border-white/10">
+      <h1 className="font-headline text-xl font-bold text-white flex items-center gap-2">
+        <Rocket className="text-primary w-5 h-5" /> ChatWave
+      </h1>
+      {children}
+    </div>
   )
 }

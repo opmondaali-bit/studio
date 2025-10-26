@@ -1,8 +1,12 @@
 
 
+export type MessagePart = 
+  | { type: 'text', text: string }
+  | { type: 'image', source: { mediaType: string, data: string } };
+
 export interface Message {
   role: 'user' | 'assistant';
-  content: string;
+  content: string | MessagePart[];
 }
 
 export interface Model {

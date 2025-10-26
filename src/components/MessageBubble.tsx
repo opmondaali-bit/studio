@@ -3,10 +3,11 @@
 
 import { Bot, Download, User } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { Message, PreviewContent } from "@/lib/types";
+import type { Message, PreviewContent, MessagePart } from "@/lib/types";
 import PreviewPanel from "./PreviewPanel";
 import { Button } from "./ui/button";
 import { motion } from "framer-motion";
+import Image from "next/image";
 
 interface MessageBubbleProps {
   message?: Message;
@@ -51,6 +52,21 @@ const downloadFile = (content: string, fileName: string, mimeType: string) => {
     }
 };
 
+const renderContent = (content: string | MessagePart[]) => {
+  if (typeof content === 'string') {
+    return { text: content, images: [] };
+  }
+  
+  const textParts = content.filter(p => p.type === 'text').map(p => (p as { type: 'text', text: string }).text).join('\n');
+  const imageParts = content.filter(p => p.type === 'image').map(p => {
+    const part = p as { type: 'image', source: { mediaType: string, data: string } };
+    return `data:${part.source.mediaType};base64,${part.source.data}`;
+  });
+
+  return { text: textParts, images: imageParts };
+}
+
+
 export default function MessageBubble({ message, isLoading }: MessageBubbleProps) {
   if (isLoading) {
     return (
@@ -82,7 +98,8 @@ export default function MessageBubble({ message, isLoading }: MessageBubbleProps
   if (!message) return null;
 
   const isUser = message.role === 'user';
-  const previewContent = !isUser ? getPreviewContent(message.content) : null;
+  const { text, images } = renderContent(message.content);
+  const previewContent = !isUser ? getPreviewContent(text) : null;
   
   const handleDownload = () => {
     if (previewContent) {
@@ -93,7 +110,7 @@ export default function MessageBubble({ message, isLoading }: MessageBubbleProps
             downloadFile(previewContent.content, fileName, 'image/png');
         }
     } else {
-        downloadFile(message.content, 'response.txt', 'text/plain');
+        downloadFile(text, 'response.txt', 'text/plain');
     }
   };
 
@@ -117,12 +134,17 @@ export default function MessageBubble({ message, isLoading }: MessageBubbleProps
           )}
           whileHover={{ y: -2, boxShadow: isUser ? '0 0 15px hsl(var(--primary) / 0.3)' : '0 0 15px hsl(var(--accent) / 0.2)' }}
         >
-          <p>{message.content}</p>
+          {images.map((img, i) => (
+            <div key={i} className="relative w-full aspect-video rounded-md overflow-hidden mb-2 border border-white/10">
+              <Image src={img} alt="User attachment" layout="fill" objectFit="contain" />
+            </div>
+          ))}
+          {text && <p>{text}</p>}
         </motion.div>
         {previewContent && (
             <PreviewPanel type={previewContent.type} content={previewContent.content} />
         )}
-        {!isUser && message.content && (
+        {!isUser && text && (
              <div className="flex gap-2 mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
                 <Button variant="ghost" size="sm" className="text-muted-foreground h-auto py-1 px-2 text-xs hover:bg-white/5 hover:text-white" onClick={handleDownload}>
                     <Download className="mr-1 h-3 w-3" /> Download
