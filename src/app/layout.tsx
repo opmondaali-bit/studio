@@ -1,10 +1,9 @@
 import type {Metadata} from 'next';
 import './globals.css';
-import { Toaster } from "@/components/ui/toaster"
 
 export const metadata: Metadata = {
-  title: 'OpenRouter ChatWave',
-  description: 'Chat with any AI model from OpenRouter.ai',
+  title: 'Multi-Model Chat',
+  description: 'Chat with OpenRouter and Gemini models side-by-side',
 };
 
 export default function RootLayout({
@@ -22,7 +21,6 @@ export default function RootLayout({
       <body className="font-body antialiased">
         <div className="fixed inset-0 -z-10 h-full w-full animated-gradient" />
         {children}
-        <Toaster />
       </body>
     </html>
   );

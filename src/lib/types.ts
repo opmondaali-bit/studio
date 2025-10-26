@@ -7,3 +7,5 @@ export interface Model {
   id: string;
   name: string;
 }
+
+export type Provider = 'openrouter' | 'gemini';
