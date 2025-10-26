@@ -41,8 +41,25 @@ export async function GET(req: NextRequest) {
             m.supportedGenerationMethods.includes('generateContent')
         );
         return NextResponse.json({ models: chatModels });
+    } else if (provider === 'a4f') {
+      const response = await fetch('https://api.a4f.co/v1/models', {
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+        },
+      });
 
-    } else {
+      if (!response.ok) {
+        const errorData = await response.text();
+        if (response.status === 429) {
+          return NextResponse.json({ error: 'A4F free limit reached.', details: errorData }, { status: response.status });
+        }
+        return NextResponse.json({ error: 'Failed to fetch models from A4F', details: errorData }, { status: response.status });
+      }
+
+      const data = await response.json();
+      return NextResponse.json(data);
+    }
+     else {
       return NextResponse.json({ error: 'Invalid provider specified' }, { status: 400 });
     }
   } catch (error) {

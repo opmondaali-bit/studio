@@ -57,25 +57,29 @@ export async function POST(req: NextRequest) {
     }
     const apiKey = authHeader.split(' ')[1];
 
-    if (provider === 'openrouter') {
-      const openRouterResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    if (provider === 'openrouter' || provider === 'a4f') {
+      const apiUrl = provider === 'openrouter' 
+        ? "https://openrouter.ai/api/v1/chat/completions" 
+        : "https://api.a4f.co/v1/chat/completions";
+      
+      const response = await fetch(apiUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${apiKey}`,
         },
-        body: JSON.stringify({ model, messages, stream }),
+        body: JSON.stringify({ model, messages, stream: provider === 'openrouter' ? stream : false }),
       });
       
-      if (!openRouterResponse.ok) {
-          const errorText = await openRouterResponse.text();
-          return new Response(JSON.stringify({ error: 'OpenRouter API error', details: errorText }), { status: openRouterResponse.status, headers: { 'Content-Type': 'application/json' } });
+      if (!response.ok) {
+          const errorText = await response.text();
+          return new Response(JSON.stringify({ error: `${provider} API error`, details: errorText }), { status: response.status, headers: { 'Content-Type': 'application/json' } });
       }
 
-      if (stream && openRouterResponse.body) {
+      if (provider === 'openrouter' && stream && response.body) {
         const readableStream = new ReadableStream({
           async start(controller) {
-            const reader = openRouterResponse.body!.getReader();
+            const reader = response.body!.getReader();
             const decoder = new TextDecoder();
             let buffer = '';
 
@@ -111,7 +115,7 @@ export async function POST(req: NextRequest) {
         });
         return new Response(readableStream, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       } else {
-        const data = await openRouterResponse.json();
+        const data = await response.json();
         return new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } });
       }
     } else if (provider === 'gemini') {

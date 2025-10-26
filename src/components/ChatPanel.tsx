@@ -21,7 +21,7 @@ interface ChatPanelProps {
   onUpdate: (id: string, updates: Partial<ChatInstance>) => void;
   models: Model[];
   isModelsLoading: boolean;
-  apiKeys: { openrouter?: string; gemini?: string };
+  apiKeys: { openrouter?: string; gemini?: string; a4f?: string };
   onModelsNeedUpdate: (provider: Provider) => void;
 }
 
@@ -51,7 +51,9 @@ export default function ChatPanel({
   }, [messages, isLoading]);
   
   useEffect(() => {
-    onModelsNeedUpdate(selectedProvider);
+    if (apiKeys[selectedProvider]) {
+      onModelsNeedUpdate(selectedProvider);
+    }
   }, [selectedProvider, apiKeys]);
   
   const filteredModels = useMemo(() => {
@@ -99,7 +101,7 @@ export default function ChatPanel({
         throw new Error(errorData.details || errorData.error || 'An unknown chat error occurred');
       }
 
-      if (isStreaming && response.body) {
+      if ((selectedProvider === 'openrouter' || selectedProvider === 'gemini') && isStreaming && response.body) {
         const initialAssistantMessage = { role: 'assistant' as const, content: '' };
         onUpdate(id, { messages: [...newMessages, initialAssistantMessage] });
         
@@ -192,6 +194,7 @@ export default function ChatPanel({
                   checked={isStreaming}
                   onCheckedChange={(checked) => onUpdate(id, { isStreaming: checked })}
                   className="data-[state=checked]:bg-accent data-[state=unchecked]:bg-muted"
+                  disabled={selectedProvider === 'a4f'}
                 />
                 <Label htmlFor={`stream-mode-${id}`} className="text-xs text-muted-foreground hidden sm:inline">Stream</Label>
               </div>
@@ -224,6 +227,13 @@ function ModelSelector({ selectedProvider, onProviderChange, selectedModel, onMo
           onClick={() => onProviderChange('gemini')}
         >
           Google Gemini
+        </Button>
+        <Button 
+          variant={selectedProvider === 'a4f' ? "secondary" : "ghost"}
+          className="rounded-md"
+          onClick={() => onProviderChange('a4f')}
+        >
+          A4F.co
         </Button>
        <div className="w-[1px] h-6 bg-white/10 mx-2" />
        

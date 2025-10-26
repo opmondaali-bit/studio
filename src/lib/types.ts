@@ -10,7 +10,7 @@ export interface Model {
   provider: Provider;
 }
 
-export type Provider = 'openrouter' | 'gemini';
+export type Provider = 'openrouter' | 'gemini' | 'a4f';
 
 export interface ChatInstance {
     id: string;

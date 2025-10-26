@@ -61,7 +61,7 @@ function ApiKeyInput({ provider, providerName, initialKey = '', onSave }: ApiKey
 }
 
 
-export function ApiKeyDialog({ open, apiKeys, onApiKeySave, onClose }: { open: boolean, apiKeys: { openrouter?: string; gemini?: string }, onApiKeySave: (provider: Provider, key: string) => void, onClose: () => void }) {
+export function ApiKeyDialog({ open, apiKeys, onApiKeySave, onClose }: { open: boolean, apiKeys: { openrouter?: string; gemini?: string; a4f?: string }, onApiKeySave: (provider: Provider, key: string) => void, onClose: () => void }) {
   
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
@@ -83,6 +83,12 @@ export function ApiKeyDialog({ open, apiKeys, onApiKeySave, onClose }: { open: b
             provider="gemini"
             providerName="Google Gemini"
             initialKey={apiKeys.gemini}
+            onSave={onApiKeySave}
+          />
+          <ApiKeyInput
+            provider="a4f"
+            providerName="A4F.co"
+            initialKey={apiKeys.a4f}
             onSave={onApiKeySave}
           />
         </div>
