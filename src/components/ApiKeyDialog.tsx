@@ -76,7 +76,7 @@ const DialogContext = React.createContext<{
 const useDialogContext = () => React.useContext(DialogContext);
 
 
-export function ApiKeyDialog({ open, apiKeys, onApiKeySave, onClose }: { open: boolean, apiKeys: { openrouter?: string; gemini?: string; a4f?: string; }, onApiKeySave: (provider: Provider, key: string) => void, onClose: () => void }) {
+export function ApiKeyDialog({ open, apiKeys, onApiKeySave, onClose }: { open: boolean, apiKeys: { openrouter?: string; gemini?: string; a4f?: string; openai?: string; }, onApiKeySave: (provider: Provider, key: string) => void, onClose: () => void }) {
   
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
@@ -89,6 +89,11 @@ export function ApiKeyDialog({ open, apiKeys, onApiKeySave, onClose }: { open: b
         </DialogHeader>
         <DialogContext.Provider value={{ onApiKeySave, onClose }}>
           <div className="grid gap-6 py-4">
+            <ApiKeyInput
+              provider="openai"
+              providerName="OpenAI (ChatGPT)"
+              initialKey={apiKeys.openai}
+            />
             <ApiKeyInput
               provider="openrouter"
               providerName="OpenRouter.ai"

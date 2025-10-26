@@ -45,6 +45,24 @@ const streamGeminiResponse = () => {
   });
 };
 
+const streamGenericSSE = (controller: ReadableStreamDefaultController, line: string) => {
+    if (line.trim().startsWith('data: ')) {
+        const dataStr = line.trim().substring(6);
+        if (dataStr.trim() === '[DONE]') {
+            controller.close();
+            return;
+        }
+        try {
+            const parsed = JSON.parse(dataStr);
+            const content = parsed.choices[0]?.delta?.content;
+            if (content) {
+                controller.enqueue(content);
+            }
+        } catch (e) {
+            console.error("Error parsing stream chunk:", dataStr, e);
+        }
+    }
+};
 
 export async function POST(req: NextRequest) {
   try {
@@ -57,68 +75,27 @@ export async function POST(req: NextRequest) {
     }
     const apiKey = authHeader.split(' ')[1];
 
-    if (provider === 'openrouter' || provider === 'a4f') {
-      const apiUrl = provider === 'openrouter' 
-        ? "https://openrouter.ai/api/v1/chat/completions" 
-        : "https://api.a4f.co/v1/chat/completions";
-      
-      const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({ model, messages, stream: provider === 'openrouter' ? stream : false }),
-      });
-      
-      if (!response.ok) {
-          const errorText = await response.text();
-          return new Response(JSON.stringify({ error: `${provider} API error`, details: errorText }), { status: response.status, headers: { 'Content-Type': 'application/json' } });
-      }
+    let apiUrl: string;
+    let apiProvider: string = provider;
+    
+    switch (provider) {
+        case 'openrouter':
+            apiUrl = "https://openrouter.ai/api/v1/chat/completions";
+            break;
+        case 'a4f':
+            apiUrl = "https://api.a4f.co/v1/chat/completions";
+            break;
+        case 'openai':
+            apiUrl = "https://api.openai.com/v1/chat/completions";
+            break;
+        case 'gemini':
+            // Gemini is handled separately
+            break;
+        default:
+            return new Response(JSON.stringify({ error: 'Invalid provider' }), { status: 400 });
+    }
 
-      if (provider === 'openrouter' && stream && response.body) {
-        const readableStream = new ReadableStream({
-          async start(controller) {
-            const reader = response.body!.getReader();
-            const decoder = new TextDecoder();
-            let buffer = '';
-
-            while (true) {
-              const { done, value } = await reader.read();
-              if (done) break;
-              
-              buffer += decoder.decode(value, { stream: true });
-              const lines = buffer.split('\n');
-              buffer = lines.pop() || '';
-
-              for (const line of lines) {
-                if (line.trim().startsWith('data: ')) {
-                  const dataStr = line.trim().substring(6);
-                  if (dataStr.trim() === '[DONE]') {
-                    controller.close();
-                    return;
-                  }
-                  try {
-                    const parsed = JSON.parse(dataStr);
-                    const content = parsed.choices[0]?.delta?.content;
-                    if (content) {
-                      controller.enqueue(content);
-                    }
-                  } catch (e) {
-                    console.error("Error parsing stream chunk:", dataStr, e);
-                  }
-                }
-              }
-            }
-            controller.close();
-          },
-        });
-        return new Response(readableStream, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
-      } else {
-        const data = await response.json();
-        return new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } });
-      }
-    } else if (provider === 'gemini') {
+    if (provider === 'gemini') {
         const endpoint = stream ? 'streamGenerateContent' : 'generateContent';
         const streamQuery = stream ? 'alt=sse' : '';
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:${endpoint}?key=${apiKey}&${streamQuery}`;
@@ -143,8 +120,48 @@ export async function POST(req: NextRequest) {
             const formattedResponse = { choices: [{ message: { content } }] };
             return new Response(JSON.stringify(formattedResponse), { headers: { 'Content-Type': 'application/json' } });
         }
-    } else {
-      return new Response(JSON.stringify({ error: 'Invalid provider' }), { status: 400 });
+    } else { // Handle OpenRouter, OpenAI, and A4F
+        const response = await fetch(apiUrl!, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${apiKey}`,
+            },
+            body: JSON.stringify({ model, messages, stream }),
+        });
+          
+        if (!response.ok) {
+            const errorText = await response.text();
+            return new Response(JSON.stringify({ error: `${apiProvider} API error`, details: errorText }), { status: response.status, headers: { 'Content-Type': 'application/json' } });
+        }
+    
+        if (stream && response.body) {
+            const readableStream = new ReadableStream({
+              async start(controller) {
+                const reader = response.body!.getReader();
+                const decoder = new TextDecoder();
+                let buffer = '';
+    
+                while (true) {
+                  const { done, value } = await reader.read();
+                  if (done) break;
+                  
+                  buffer += decoder.decode(value, { stream: true });
+                  const lines = buffer.split('\n');
+                  buffer = lines.pop() || '';
+    
+                  for (const line of lines) {
+                    streamGenericSSE(controller, line);
+                  }
+                }
+                controller.close();
+              },
+            });
+            return new Response(readableStream, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+        } else {
+            const data = await response.json();
+            return new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } });
+        }
     }
 
   } catch (error) {

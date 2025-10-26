@@ -58,6 +58,14 @@ export async function GET(req: NextRequest) {
 
       const data = await response.json();
       return NextResponse.json(data);
+    } else if (provider === 'openai') {
+      // OpenAI doesn't have a simple public endpoint to list models. We'll return a hardcoded list.
+      const openAIModels = [
+        { id: 'gpt-4o', name: 'GPT-4o', pricing: { prompt: '0.005', completion: '0.015' } },
+        { id: 'gpt-4-turbo', name: 'GPT-4 Turbo', pricing: { prompt: '0.01', completion: '0.03' } },
+        { id: 'gpt-3.5-turbo', name: 'GPT-3.5 Turbo', pricing: { prompt: '0.0005', completion: '0.0015' } },
+      ];
+      return NextResponse.json({ models: openAIModels });
     }
      else {
       return NextResponse.json({ error: 'Invalid provider specified' }, { status: 400 });

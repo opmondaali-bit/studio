@@ -15,7 +15,7 @@ export interface Model {
   }
 }
 
-export type Provider = 'openrouter' | 'gemini' | 'a4f';
+export type Provider = 'openrouter' | 'gemini' | 'a4f' | 'openai';
 
 
 export interface ChatInstance {

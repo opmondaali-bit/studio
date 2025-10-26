@@ -11,10 +11,10 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarItem, Sid
 import { AnimatePresence, motion } from 'framer-motion';
 
 export default function App() {
-  const [apiKeys, setApiKeys] = useState<{ openrouter?: string; gemini?: string; a4f?: string; }>({});
+  const [apiKeys, setApiKeys] = useState<{ openrouter?: string; gemini?: string; a4f?: string; openai?: string; }>({});
   const [isApiDialogOpen, setIsApiDialogOpen] = useState(false);
   
-  const [models, setModels] = useState<{openrouter: Model[], gemini: Model[], a4f: Model[]}>({ openrouter: [], gemini: [], a4f: [] });
+  const [models, setModels] = useState<{openrouter: Model[], gemini: Model[], a4f: Model[], openai: Model[]}>({ openrouter: [], gemini: [], a4f: [], openai: [] });
   const [isModelsLoading, setIsModelsLoading] = useState(false);
   
   const [chats, setChats] = useState<ChatInstance[]>([]);
@@ -44,8 +44,9 @@ export default function App() {
     })
     .then(data => {
       let fetchedModels: Model[] = [];
-      if (provider === 'openrouter' || provider === 'a4f') {
-        fetchedModels = data.data.map((m: any) => ({ ...m, provider }));
+      if (provider === 'openrouter' || provider === 'a4f' || provider === 'openai') {
+        const modelsData = provider === 'openai' ? data.models : data.data;
+        fetchedModels = modelsData.map((m: any) => ({ ...m, provider }));
       } else if (provider === 'gemini') {
         fetchedModels = data.models.map((m: any) => ({
           id: m.name.replace('models/', ''), name: m.displayName, provider: 'gemini'
@@ -57,21 +58,25 @@ export default function App() {
     .finally(() => setIsModelsLoading(false));
   }, [apiKeys, toast]);
 
+
   // Load state from localStorage on initial render
   useEffect(() => {
     const openrouterKey = localStorage.getItem('openrouter_api_key');
     const geminiKey = localStorage.getItem('gemini_api_key');
     const a4fKey = localStorage.getItem('a4f_api_key');
+    const openaiKey = localStorage.getItem('openai_api_key');
 
-    const loadedKeys: { openrouter?: string; gemini?: string; a4f?: string } = {};
+    const loadedKeys: { openrouter?: string; gemini?: string; a4f?: string, openai?: string } = {};
     if (openrouterKey) loadedKeys.openrouter = openrouterKey;
     if (geminiKey) loadedKeys.gemini = geminiKey;
     if (a4fKey) loadedKeys.a4f = a4fKey;
+    if (openaiKey) loadedKeys.openai = openaiKey;
     setApiKeys(loadedKeys);
     
     if (openrouterKey) fetchModelsForProvider('openrouter', openrouterKey);
     if (geminiKey) fetchModelsForProvider('gemini', geminiKey);
     if (a4fKey) fetchModelsForProvider('a4f', a4fKey);
+    if (openaiKey) fetchModelsForProvider('openai', openaiKey);
 
 
     const savedChats = localStorage.getItem('chat_instances');
@@ -224,7 +229,7 @@ export default function App() {
                 <ChatPanel
                     instance={activeChat}
                     onUpdate={updateChat}
-                    models={[...models.openrouter, ...models.gemini, ...models.a4f]}
+                    models={[...models.openrouter, ...models.gemini, ...models.a4f, ...models.openai]}
                     isModelsLoading={isModelsLoading}
                     apiKeys={apiKeys}
                     onModelsNeedUpdate={fetchModelsForProvider}

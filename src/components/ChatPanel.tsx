@@ -22,7 +22,7 @@ interface ChatPanelProps {
   onUpdate: (id: string, updates: Partial<ChatInstance>) => void;
   models: Model[];
   isModelsLoading: boolean;
-  apiKeys: { openrouter?: string; gemini?: string; a4f?: string };
+  apiKeys: { openrouter?: string; gemini?: string; a4f?: string; openai?: string };
   onModelsNeedUpdate: (provider: Provider) => void;
 }
 
@@ -106,7 +106,7 @@ export default function ChatPanel({
         throw new Error(errorData.details || errorData.error || 'An unknown chat error occurred');
       }
 
-      if ((selectedProvider === 'openrouter' || selectedProvider === 'gemini') && isStreaming && response.body) {
+      if ((selectedProvider === 'openrouter' || selectedProvider === 'gemini' || selectedProvider === 'openai') && isStreaming && response.body) {
         const initialAssistantMessage = { role: 'assistant' as const, content: '' };
         onUpdate(id, { messages: [...newMessages, initialAssistantMessage] });
         
@@ -138,6 +138,16 @@ export default function ChatPanel({
     }
   };
 
+  const getModelBadge = (model: Model) => {
+    if (model.provider === 'openai') {
+      return model.id.startsWith('gpt-4') ? 'PRO' : 'Free';
+    }
+    if (model.pricing?.prompt && parseFloat(model.pricing.prompt) === 0) {
+      return 'Free';
+    }
+    return model.pricing?.prompt ? 'Pro' : null;
+  }
+
   return (
     <div className="flex flex-col h-full w-full">
       <header className="flex-shrink-0 flex items-center justify-center p-4 border-b border-white/10">
@@ -148,6 +158,7 @@ export default function ChatPanel({
           onModelChange={handleModelSelect}
           models={filteredModels}
           isLoading={isModelsLoading}
+          getModelBadge={getModelBadge}
         />
       </header>
 
@@ -214,11 +225,18 @@ export default function ChatPanel({
   );
 }
 
-function ModelSelector({ selectedProvider, onProviderChange, selectedModel, onModelChange, models, isLoading }: any) {
+function ModelSelector({ selectedProvider, onProviderChange, selectedModel, onModelChange, models, isLoading, getModelBadge }: any) {
   const [open, setOpen] = useState(false);
 
   return (
     <div className="flex items-center gap-1 p-1 rounded-lg glass-card border-none">
+       <Button 
+          variant={selectedProvider === 'openai' ? "secondary" : "ghost"}
+          className="rounded-md"
+          onClick={() => onProviderChange('openai')}
+       >
+         ChatGPT
+       </Button>
        <Button 
           variant={selectedProvider === 'openrouter' ? "secondary" : "ghost"}
           className="rounded-md"
@@ -265,32 +283,37 @@ function ModelSelector({ selectedProvider, onProviderChange, selectedModel, onMo
                 {isLoading && <div className="p-4 text-center text-sm">Loading models...</div>}
                 <CommandEmpty>No model found.</CommandEmpty>
                 <CommandGroup>
-                {models.map((model: Model) => (
-                    <CommandItem
-                      key={model.id}
-                      value={model.id}
-                      onSelect={() => {
-                        onModelChange(model);
-                        setOpen(false);
-                      }}
-                      className="flex justify-between"
-                    >
-                      <div className="flex items-center">
-                        <Check
-                          className={cn(
-                            "mr-2 h-4 w-4",
-                            selectedModel?.id === model.id ? "opacity-100" : "opacity-0"
+                {models.map((model: Model) => {
+                    const badgeText = getModelBadge(model);
+                    return (
+                        <CommandItem
+                          key={model.id}
+                          value={model.id}
+                          onSelect={() => {
+                            onModelChange(model);
+                            setOpen(false);
+                          }}
+                          className="flex justify-between"
+                        >
+                          <div className="flex items-center">
+                            <Check
+                              className={cn(
+                                "mr-2 h-4 w-4",
+                                selectedModel?.id === model.id ? "opacity-100" : "opacity-0"
+                              )}
+                            />
+                            <span className="truncate">{model.name}</span>
+                          </div>
+                          {badgeText && (
+                            <Badge variant={badgeText === 'Free' ? 'secondary' : 'outline'} className={cn(
+                                badgeText === 'Free' && 'text-green-400 border-green-400/50'
+                            )}>
+                              {badgeText}
+                            </Badge>
                           )}
-                        />
-                        <span className="truncate">{model.name}</span>
-                      </div>
-                      {(model.pricing?.prompt && parseFloat(model.pricing.prompt) === 0) ? (
-                        <Badge variant="secondary" className="text-green-400 border-green-400/50">Free</Badge>
-                      ) : model.pricing?.prompt ? (
-                        <Badge variant="outline">Pro</Badge>
-                      ): null}
-                    </CommandItem>
-                ))}
+                        </CommandItem>
+                    )
+                })}
                 </CommandGroup>
             </CommandList>
           </Command>
