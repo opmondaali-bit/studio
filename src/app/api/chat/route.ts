@@ -56,7 +56,8 @@ const streamGenericSSE = (controller: ReadableStreamDefaultController, line: str
             const parsed = JSON.parse(dataStr);
             const content = parsed.choices[0]?.delta?.content;
             if (content) {
-                controller.enqueue(content);
+                // For generic SSE, we need to encode the string content back to a Uint8Array
+                controller.enqueue(new TextEncoder().encode(content));
             }
         } catch (e) {
             console.error("Error parsing stream chunk:", dataStr, e);
