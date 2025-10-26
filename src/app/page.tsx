@@ -101,7 +101,8 @@ export default function App() {
     } else {
       addChat();
     }
-  }, [fetchModelsForProvider]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Persist state to localStorage
   useEffect(() => {
