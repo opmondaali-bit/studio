@@ -1,6 +1,12 @@
 
 import { NextResponse, NextRequest } from 'next/server';
 
+// List of model ID prefixes that are generally compatible with the Chat Completions API
+const CHAT_COMPLETION_MODELS = [
+  'gpt-4',
+  'gpt-3.5-turbo',
+];
+
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const provider = searchParams.get('provider');
@@ -40,7 +46,7 @@ export async function GET(req: NextRequest) {
         const chatModels = data.models.filter((m: any) => 
             m.supportedGenerationMethods.includes('generateContent')
         );
-        return NextResponse.json({ models: chatModels });
+        return NextResponse.json({ data: chatModels }); // Return as { data: ... } for consistency
     } else if (provider === 'a4f') {
       const response = await fetch('https://api.a4f.co/v1/models', {
         headers: {
@@ -59,13 +65,25 @@ export async function GET(req: NextRequest) {
       const data = await response.json();
       return NextResponse.json(data);
     } else if (provider === 'openai') {
-      // OpenAI doesn't have a simple public endpoint to list models. We'll return a hardcoded list.
-      const openAIModels = [
-        { id: 'gpt-4o', name: 'GPT-4o', pricing: { prompt: '0.005', completion: '0.015' } },
-        { id: 'gpt-4-turbo', name: 'GPT-4 Turbo', pricing: { prompt: '0.01', completion: '0.03' } },
-        { id: 'gpt-3.5-turbo', name: 'GPT-3.5 Turbo', pricing: { prompt: '0.0005', completion: '0.0015' } },
-      ];
-      return NextResponse.json({ models: openAIModels });
+      const response = await fetch('https://api.openai.com/v1/models', {
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+        },
+      });
+
+      if (!response.ok) {
+        const errorData = await response.text();
+        return NextResponse.json({ error: 'Failed to fetch models from OpenAI', details: errorData }, { status: response.status });
+      }
+      
+      const data = await response.json();
+
+      // Filter for GPT chat models and sort them
+      const chatModels = data.data
+        .filter((model: any) => CHAT_COMPLETION_MODELS.some(prefix => model.id.startsWith(prefix)))
+        .sort((a: any, b: any) => a.id.localeCompare(b.id));
+
+      return NextResponse.json({ data: chatModels });
     }
      else {
       return NextResponse.json({ error: 'Invalid provider specified' }, { status: 400 });

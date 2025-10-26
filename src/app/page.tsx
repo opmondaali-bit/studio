@@ -45,10 +45,9 @@ export default function App() {
     .then(data => {
       let fetchedModels: Model[] = [];
       if (provider === 'openrouter' || provider === 'a4f' || provider === 'openai') {
-        const modelsData = provider === 'openai' ? data.models : data.data;
-        fetchedModels = modelsData.map((m: any) => ({ ...m, provider }));
+        fetchedModels = data.data.map((m: any) => ({ ...m, name: m.id, provider }));
       } else if (provider === 'gemini') {
-        fetchedModels = data.models.map((m: any) => ({
+        fetchedModels = data.data.map((m: any) => ({
           id: m.name.replace('models/', ''), name: m.displayName, provider: 'gemini'
         }));
       }
@@ -71,12 +70,19 @@ export default function App() {
     if (geminiKey) loadedKeys.gemini = geminiKey;
     if (a4fKey) loadedKeys.a4f = a4fKey;
     if (openaiKey) loadedKeys.openai = openaiKey;
+    
+    // Set keys first
     setApiKeys(loadedKeys);
     
-    if (openrouterKey) fetchModelsForProvider('openrouter', openrouterKey);
-    if (geminiKey) fetchModelsForProvider('gemini', geminiKey);
-    if (a4fKey) fetchModelsForProvider('a4f', a4fKey);
-    if (openaiKey) fetchModelsForProvider('openai', openaiKey);
+    // Then fetch models using a separate function to avoid dependency loop issues
+    const fetchInitialModels = (keys: typeof loadedKeys) => {
+      if (keys.openrouter) fetchModelsForProvider('openrouter', keys.openrouter);
+      if (keys.gemini) fetchModelsForProvider('gemini', keys.gemini);
+      if (keys.a4f) fetchModelsForProvider('a4f', keys.a4f);
+      if (keys.openai) fetchModelsForProvider('openai', keys.openai);
+    }
+    
+    fetchInitialModels(loadedKeys);
 
 
     const savedChats = localStorage.getItem('chat_instances');
