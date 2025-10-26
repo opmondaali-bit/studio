@@ -58,7 +58,9 @@ export default function ChatPanel({
   }, [selectedProvider, apiKeys, models, onModelsNeedUpdate]);
   
   const filteredModels = useMemo(() => {
-    return models.filter(m => m.provider === selectedProvider).sort((a,b) => a.name.localeCompare(b.name));
+    return models
+      .filter(m => m.provider === selectedProvider)
+      .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
   }, [models, selectedProvider]);
   
   const handleModelSelect = (model: Model) => {
@@ -295,5 +297,3 @@ function ModelSelector({ selectedProvider, onProviderChange, selectedModel, onMo
     </div>
   );
 }
-
-    
