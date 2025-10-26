@@ -43,25 +43,25 @@ body {
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
   .dark {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
+    --background: 140 10% 19%; /* #2A362E */
+    --foreground: 93 16% 85%;
+    --card: 140 10% 22%;
+    --card-foreground: 93 16% 85%;
+    --popover: 140 10% 19%;
+    --popover-foreground: 93 16% 85%;
+    --primary: 93 16% 70%; /* #A8BA9A */
+    --primary-foreground: 140 10% 15%;
+    --secondary: 140 10% 25%;
+    --secondary-foreground: 93 16% 80%;
+    --muted: 140 10% 25%;
+    --muted-foreground: 93 16% 60%;
+    --accent: 77 51% 81%; /* #D7E6A7 */
+    --accent-foreground: 140 10% 15%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
+    --border: 140 10% 30%;
+    --input: 140 10% 25%;
+    --ring: 93 16% 70%;
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;
     --chart-3: 30 80% 55%;
@@ -84,5 +84,25 @@ body {
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+@layer utilities {
+  .animated-gradient {
+    background: linear-gradient(300deg, hsl(var(--accent)), hsl(var(--primary)), hsl(var(--background)));
+    background-size: 180% 180%;
+    animation: gradient-animation 18s ease infinite;
+  }
+
+  @keyframes gradient-animation {
+    0% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+    100% {
+      background-position: 0% 50%;
+    }
   }
 }
