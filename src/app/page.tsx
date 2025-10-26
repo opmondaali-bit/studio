@@ -95,7 +95,7 @@ export default function App() {
       } else if (provider === 'gemini') {
         fetchedModels = data.models.map((m: any) => ({
           id: m.name.replace('models/', ''), name: m.displayName, provider: 'gemini'
-        })).filter((m: Model) => m.id.includes('generateContent'));
+        }));
       }
       setModels(prev => ({ ...prev, [provider]: fetchedModels }));
     })

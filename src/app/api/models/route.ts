@@ -1,3 +1,4 @@
+
 import { NextResponse, NextRequest } from 'next/server';
 
 export async function GET(req: NextRequest) {
@@ -35,7 +36,11 @@ export async function GET(req: NextRequest) {
         }
         
         const data = await response.json();
-        return NextResponse.json(data);
+        // Filter for models that support 'generateContent' (chat)
+        const chatModels = data.models.filter((m: any) => 
+            m.supportedGenerationMethods.includes('generateContent')
+        );
+        return NextResponse.json({ models: chatModels });
 
     } else {
       return NextResponse.json({ error: 'Invalid provider specified' }, { status: 400 });
