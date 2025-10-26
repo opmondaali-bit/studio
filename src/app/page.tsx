@@ -13,8 +13,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 export default function App() {
   const [apiKeys, setApiKeys] = useState<{ openrouter?: string; gemini?: string }>({});
   const [isApiDialogOpen, setIsApiDialogOpen] = useState(false);
-  const [providerForApiKey, setProviderForApiKey] = useState<Provider | null>(null);
-
+  
   const [models, setModels] = useState<{openrouter: Model[], gemini: Model[]}>({ openrouter: [], gemini: [] });
   const [isModelsLoading, setIsModelsLoading] = useState(false);
   
@@ -31,6 +30,10 @@ export default function App() {
     if (openrouterKey) loadedKeys.openrouter = openrouterKey;
     if (geminiKey) loadedKeys.gemini = geminiKey;
     setApiKeys(loadedKeys);
+    
+    if (openrouterKey) fetchModelsForProvider('openrouter', openrouterKey);
+    if (geminiKey) fetchModelsForProvider('gemini', geminiKey);
+
 
     const savedChats = localStorage.getItem('chat_instances');
     if (savedChats) {
@@ -70,15 +73,12 @@ export default function App() {
     }
   }, [activeChatId]);
 
-  const fetchModelsForProvider = (provider: Provider) => {
-    const apiKey = apiKeys[provider];
-     if (!apiKey) {
-      setProviderForApiKey(provider);
-      setIsApiDialogOpen(true);
+  const fetchModelsForProvider = (provider: Provider, forceApiKey?: string) => {
+    const apiKey = forceApiKey || apiKeys[provider];
+    if (!apiKey) {
+      toast({ variant: 'destructive', title: 'API Key Missing', description: `Please set the ${provider} API key in Settings.`})
       return;
     }
-
-    if (models[provider].length > 0) return; // Don't refetch
 
     setIsModelsLoading(true);
     fetch(`/api/models?provider=${provider}`, {
@@ -103,14 +103,18 @@ export default function App() {
     .finally(() => setIsModelsLoading(false));
   };
   
-  const handleApiKeySave = (newApiKey: string) => {
-    if (providerForApiKey && newApiKey.trim()) {
-      const trimmedKey = newApiKey.trim();
-      setApiKeys(prev => ({ ...prev, [providerForApiKey]: trimmedKey }));
-      localStorage.setItem(`${providerForApiKey}_api_key`, trimmedKey);
-      setIsApiDialogOpen(false);
-      fetchModelsForProvider(providerForApiKey);
-      setProviderForApiKey(null);
+  const handleApiKeySave = (provider: Provider, newApiKey: string) => {
+    const trimmedKey = newApiKey.trim();
+    const newKeys = { ...apiKeys, [provider]: trimmedKey };
+    setApiKeys(newKeys);
+    localStorage.setItem(`${provider}_api_key`, trimmedKey);
+    if(trimmedKey) {
+        fetchModelsForProvider(provider, trimmedKey);
+        toast({ title: 'API Key Saved', description: `${provider} key has been updated.`});
+    } else {
+        localStorage.removeItem(`${provider}_api_key`);
+        setModels(prev => ({ ...prev, [provider]: [] }));
+        toast({ title: 'API Key Cleared', description: `${provider} key has been removed.`});
     }
   };
 
@@ -141,7 +145,7 @@ export default function App() {
   const activeChat = chats.find(chat => chat.id === activeChatId);
 
   const getChatName = (chat: ChatInstance) => {
-    if(chat.messages && chat.messages.length > 0) {
+    if(chat.messages && chat.messages.length > 0 && chat.messages[0].content) {
       return chat.messages[0].content.substring(0, 30);
     }
     return chat.name;
@@ -191,11 +195,8 @@ export default function App() {
             </SidebarContent>
             <SidebarFooter>
                 <SidebarList>
-                    <SidebarItem onClick={() => setProviderForApiKey('openrouter')}>
-                        <Settings className="w-4 h-4 mr-2" /> Configure OpenRouter
-                    </SidebarItem>
-                    <SidebarItem onClick={() => setProviderForApiKey('gemini')}>
-                        <Settings className="w-4 h-4 mr-2" /> Configure Gemini
+                    <SidebarItem onClick={() => setIsApiDialogOpen(true)}>
+                        <Settings className="w-4 h-4 mr-2" /> Settings
                     </SidebarItem>
                 </SidebarList>
             </SidebarFooter>
@@ -235,8 +236,8 @@ export default function App() {
 
       <ApiKeyDialog 
         open={isApiDialogOpen} 
-        onSave={handleApiKeySave}
-        providerName={providerForApiKey === 'openrouter' ? 'OpenRouter.ai' : 'Google Gemini'}
+        apiKeys={apiKeys}
+        onApiKeySave={handleApiKeySave}
         onClose={() => setIsApiDialogOpen(false)}
       />
     </>

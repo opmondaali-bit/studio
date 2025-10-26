@@ -1,46 +1,93 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Eye, EyeOff } from "lucide-react";
+import type { Provider } from "@/lib/types";
 
-export function ApiKeyDialog({ open, onSave, providerName, onClose }: { open: boolean, onSave: (key: string) => void, providerName: string, onClose: () => void }) {
-  const [key, setKey] = useState('');
+interface ApiKeyInputProps {
+  provider: Provider;
+  providerName: string;
+  initialKey?: string;
+  onSave: (provider: Provider, key: string) => void;
+}
 
-  const handleSave = () => {
-    onSave(key);
+function ApiKeyInput({ provider, providerName, initialKey = '', onSave }: ApiKeyInputProps) {
+  const [key, setKey] = useState(initialKey);
+  const [showKey, setShowKey] = useState(false);
+
+  useEffect(() => {
+    setKey(initialKey);
+  }, [initialKey]);
+
+  const handleSave = () => onSave(provider, key);
+  const handleClear = () => {
     setKey('');
+    onSave(provider, '');
   };
+
+  return (
+    <div className="grid grid-cols-1 gap-2">
+      <Label htmlFor={`${provider}-api-key`} className="text-sm font-medium">
+        {providerName} API Key
+      </Label>
+      <div className="relative">
+        <Input
+          id={`${provider}-api-key`}
+          type={showKey ? 'text' : 'password'}
+          value={key}
+          onChange={(e) => setKey(e.target.value)}
+          className="col-span-3 glass-input pr-10"
+          onKeyDown={(e) => e.key === 'Enter' && handleSave()}
+        />
+        <button
+          type="button"
+          onClick={() => setShowKey(!showKey)}
+          className="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-primary"
+        >
+          {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+        </button>
+      </div>
+      <div className="flex justify-end gap-2 mt-2">
+        <Button onClick={handleClear} variant="ghost" size="sm">Clear</Button>
+        <Button onClick={handleSave} variant="secondary" size="sm">Save</Button>
+      </div>
+    </div>
+  );
+}
+
+
+export function ApiKeyDialog({ open, apiKeys, onApiKeySave, onClose }: { open: boolean, apiKeys: { openrouter?: string; gemini?: string }, onApiKeySave: (provider: Provider, key: string) => void, onClose: () => void }) {
   
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="sm:max-w-[425px] glass-card border-white/20">
+      <DialogContent className="sm:max-w-md glass-card border-white/20">
         <DialogHeader>
-          <DialogTitle className="font-headline text-primary">Enter your {providerName} API Key</DialogTitle>
+          <DialogTitle className="font-headline text-primary">API Key Settings</DialogTitle>
           <DialogDescription>
-            Your key is saved securely in your browser's local storage.
+            Your keys are stored securely in your browser's local storage.
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4 py-4">
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="api-key" className="text-right">
-              API Key
-            </Label>
-            <Input
-              id="api-key"
-              type="password"
-              value={key}
-              onChange={(e) => setKey(e.target.value)}
-              className="col-span-3 glass-input"
-              onKeyDown={(e) => e.key === 'Enter' && handleSave()}
-            />
-          </div>
+        <div className="grid gap-6 py-4">
+          <ApiKeyInput
+            provider="openrouter"
+            providerName="OpenRouter.ai"
+            initialKey={apiKeys.openrouter}
+            onSave={onApiKeySave}
+          />
+          <ApiKeyInput
+            provider="gemini"
+            providerName="Google Gemini"
+            initialKey={apiKeys.gemini}
+            onSave={onApiKeySave}
+          />
         </div>
         <DialogFooter>
-          <Button onClick={handleSave} variant="secondary">Save & Fetch Models</Button>
+          <p className="text-xs text-muted-foreground text-center w-full">Changes are saved automatically when you click "Save" for each key.</p>
         </DialogFooter>
       </DialogContent>
     </Dialog>
